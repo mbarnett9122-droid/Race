@@ -5199,12 +5199,30 @@ const CITY_MAP_SRC = "data:image/webp;base64,UklGRjyUAgBXRUJQVlA4IDCUAgAwsAmdASr
     { id: "amber",   label: "Amber",     swatch: "#f59e0b" },
     { id: "crimson", label: "Crimson",   swatch: "#ef4444" }
   ];
+  const RIM_OPTIONS = [
+    { id: "stock",    label: "Stock",           swatch: "linear-gradient(135deg,#cbd5e1,#475569)" },
+    { id: "black",    label: "Gloss Black",     swatch: "#111827" },
+    { id: "gunmetal", label: "Gunmetal",        swatch: "#4b5563" },
+    { id: "bronze",   label: "Satin Bronze",    swatch: "#8d6b43" },
+    { id: "gold",     label: "Rallye Gold",     swatch: "#b88a2e" },
+    { id: "silver",   label: "Silver Machined", swatch: "#cbd5e1" },
+    { id: "white",    label: "White",           swatch: "#f1f5f9" }
+  ];
+  const CALIPER_OPTIONS = [
+    { id: "stock",  label: "Stock",          swatch: "linear-gradient(135deg,#94a3b8,#334155)" },
+    { id: "blue",   label: "R Blue",         swatch: "#2563eb" },
+    { id: "red",    label: "Track Red",      swatch: "#dc2626" },
+    { id: "yellow", label: "Acid Yellow",    swatch: "#eab308" },
+    { id: "green",  label: "Emerald Green",  swatch: "#10b981" },
+    { id: "orange", label: "Sunset Orange",  swatch: "#f97316" },
+    { id: "black",  label: "Obsidian Black", swatch: "#111827" }
+  ];
 
   function defaultUpgrades() {
     return { intake: 0, exhaust: 0, turbo: 0, ecu: 0, intercooler: 0, tires: 0, weight: 0, dsg: 0 };
   }
   function defaultVisuals() {
-    return { paint: "stock", wing: "stock", kit: "stock", height: "stock", tint: "stock", underglow: "off" };
+    return { paint: "stock", rim: "stock", caliper: "stock", wing: "stock", kit: "stock", height: "stock", tint: "stock", underglow: "off" };
   }
 
   function loadSave() {
@@ -5400,10 +5418,10 @@ const CITY_MAP_SRC = "data:image/webp;base64,UklGRjyUAgBXRUJQVlA4IDCUAgAwsAmdASr
       skirt: [0.30, 0.70, 0.86],
       splitter: [0.88, 0.995, 0.85],
       diffuser: [0.005, 0.12, 0.82],
-      wheelPad: 1.32,
+      wheelPad: 1.36,
       baseLum: 0.32,
       windows: [
-        [[0.210,0.315],[0.315,0.085],[0.485,0.075],[0.610,0.285],[0.565,0.320],[0.335,0.320]]
+        [[0.200,0.322],[0.308,0.072],[0.502,0.068],[0.625,0.285],[0.578,0.326],[0.325,0.326]]
       ]
     },
     gt3: {
@@ -5431,7 +5449,7 @@ const CITY_MAP_SRC = "data:image/webp;base64,UklGRjyUAgBXRUJQVlA4IDCUAgAwsAmdASr
     return inside;
   }
 
-  // Exact metallic target RGB palette (photographic automotive clearcoat values)
+  // Exact metallic target RGB palettes (photographic automotive clearcoat values)
   const __PAINT_RGB = {
     white:  [236, 240, 246],
     blue:   [26,  92,  218],
@@ -5442,12 +5460,31 @@ const CITY_MAP_SRC = "data:image/webp;base64,UklGRjyUAgBXRUJQVlA4IDCUAgAwsAmdASr
     amber:  [222, 92,  18],
     purple: [96,  38,  178]
   };
+  const __RIM_RGB = {
+    black:    [22,  26,  34],
+    gunmetal: [92,  98,  108],
+    bronze:   [146, 108, 66],
+    gold:     [188, 142, 46],
+    silver:   [204, 212, 222],
+    white:    [232, 236, 242]
+  };
+  const __CALIPER_RGB = {
+    blue:   [32,  102, 232],
+    red:    [214, 28,  36],
+    yellow: [228, 188, 18],
+    green:  [18,  172, 104],
+    orange: [232, 108, 22],
+    black:  [26,  30,  38]
+  };
 
   window.__paintCache = window.__paintCache || {};
-  window.__getPaintedCarCanvas = function(carId, img, paintId) {
-    if (!paintId || paintId === "stock" || !__PAINT_RGB[paintId]) return img;
+  window.__getPaintedCarCanvas = function(carId, img, paintId, rimId, caliperId) {
+    const pId = (paintId && __PAINT_RGB[paintId]) ? paintId : "stock";
+    const rId = (rimId && __RIM_RGB[rimId]) ? rimId : "stock";
+    const cId = (caliperId && __CALIPER_RGB[caliperId]) ? caliperId : "stock";
+    if (pId === "stock" && rId === "stock" && cId === "stock") return img;
     if (!img || !img.complete || !img.naturalWidth) return img;
-    const key = carId + "::" + paintId;
+    const key = carId + "::" + pId + "::" + rId + "::" + cId;
     if (window.__paintCache[key]) return window.__paintCache[key];
 
     const info = CAR_SPRITE_DATA[carId];
@@ -5463,46 +5500,111 @@ const CITY_MAP_SRC = "data:image/webp;base64,UklGRjyUAgBXRUJQVlA4IDCUAgAwsAmdASr
 
     const idata = oc.getImageData(0, 0, w, h);
     const d = idata.data;
-    const [tr, tg, tb] = __PAINT_RGB[paintId];
+    // Snapshot alpha channel for strict 2px silhouette interior erosion (zero edge halo!)
+    const alphaCopy = new Uint8Array(w * h);
+    for (let i = 0; i < w * h; i++) alphaCopy[i] = d[i * 4 + 3];
 
-    // Wheel exclusion circles in pixel coordinates
-    const rx = info.rear[0] * w, ry = info.rear[1] * h, rr = info.rear[2] * h * (meta.wheelPad || 1.15);
-    const fx = info.front[0] * w, fy = info.front[1] * h, fr = info.front[2] * h * (meta.wheelPad || 1.15);
-    const rr2 = rr * rr, fr2 = fr * fr;
+    const rx = info.rear[0] * w, ry = info.rear[1] * h, rRad = info.rear[2] * h;
+    const fx = info.front[0] * w, fy = info.front[1] * h, fRad = info.front[2] * h;
+    const rBody2 = Math.pow(rRad * (meta.wheelPad || 1.15), 2);
+    const fBody2 = Math.pow(fRad * (meta.wheelPad || 1.15), 2);
+    const rRimMax2 = Math.pow(rRad * 0.78, 2);
+    const fRimMax2 = Math.pow(fRad * 0.78, 2);
 
     const isDarkBase = meta.baseLum < 0.38;
-    const isLightPaint = paintId === "white";
-    const isBlackPaint = paintId === "black";
+    const isLightPaint = pId === "white";
+    const isBlackPaint = pId === "black";
 
     for (let y = 0; y < h; y++) {
       const ny = y / h;
       const dyR = y - ry, dyF = y - fy;
       const dyR2 = dyR * dyR, dyF2 = dyF * dyF;
+      const yUp = Math.max(0, y - 2) * w;
+      const yDn = Math.min(h - 1, y + 2) * w;
+      const yRow = y * w;
 
       for (let x = 0; x < w; x++) {
-        const idx = (y * w + x) * 4;
-        const a = d[idx + 3];
-        // Strict cutout silhouette gate: NEVER bleed outside the vehicle!
-        if (a <= 185) continue;
+        const pIdx = yRow + x;
+        const a = alphaCopy[pIdx];
+        if (a <= 20) continue;
 
-        // Exclude wheels, tires, sidewalls, rims & calipers
-        const dxR = x - rx, dxF = x - fx;
-        if (dxR * dxR + dyR2 <= rr2 || dxF * dxF + dyF2 <= fr2) continue;
-
+        const idx = pIdx * 4;
         const r = d[idx], g = d[idx + 1], b = d[idx + 2];
         const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+        const maxC = Math.max(r, g, b), minC = Math.min(r, g, b);
+        const sat = maxC > 0 ? (maxC - minC) / maxC : 0;
 
-        // Exclude pure black rubber trim, deep grilles, exhaust openings & sharp crevices
-        if (lum < (isDarkBase ? 0.045 : 0.095)) continue;
+        const dxR = x - rx, dxF = x - fx;
+        const dR2 = dxR * dxR + dyR2;
+        const dF2 = dxF * dxF + dyF2;
+        const inWheelBodyZone = (dR2 <= rBody2 || dF2 <= fBody2);
 
-        // Exclude saturated red taillights (unless car itself is red CTR — only protect rear-most lamp area)
+        // ---- A. RIM & BRAKE CALIPER SHADING (inside wheel barrel only!) ----
+        if (inWheelBodyZone) {
+          const inRearRim = dR2 <= rRimMax2;
+          const inFrontRim = dF2 <= fRimMax2;
+          if (inRearRim || inFrontRim) {
+            const distNorm = inRearRim ? (Math.sqrt(dR2) / rRad) : (Math.sqrt(dF2) / fRad);
+            // Existing colored brake caliper detection OR neutral caliper zone (front-rear facing arc)
+            const isColoredCaliper = (distNorm >= 0.24 && distNorm <= 0.68 && sat >= 0.34 && lum >= 0.12);
+            const relX = inRearRim ? (dxR / rRad) : (dxF / fRad);
+            const relY = inRearRim ? (dyR / rRad) : (dyF / fRad);
+            const inNeutralCaliperArc = (distNorm >= 0.28 && distNorm <= 0.62 && Math.abs(relY) <= 0.36 && (inRearRim ? relX >= 0.16 : relX <= -0.16));
+
+            if (cId !== "stock" && (isColoredCaliper || (carId !== "gtr" && inNeutralCaliperArc && lum >= 0.16 && lum <= 0.39 && sat < 0.22))) {
+              const [cr, cg, cb] = __CALIPER_RGB[cId];
+              const cShade = Math.max(0.28, Math.min(1.25, lum / 0.36));
+              const cSpec = Math.pow(Math.max(0, cShade - 0.78), 2.0) * 110;
+              d[idx]     = Math.max(0, Math.min(255, Math.round(cr * cShade + cSpec)));
+              d[idx + 1] = Math.max(0, Math.min(255, Math.round(cg * cShade + cSpec)));
+              d[idx + 2] = Math.max(0, Math.min(255, Math.round(cb * cShade + cSpec)));
+            } else if (cId !== "stock" && carId === "gtr" && distNorm >= 0.34 && distNorm <= 0.56 && Math.abs(relY) <= 0.28 && (inRearRim ? relX >= 0.22 : relX <= -0.22) && lum >= 0.10 && lum <= 0.34 && sat < 0.20) {
+              const [cr, cg, cb] = __CALIPER_RGB[cId];
+              const cShade = Math.max(0.32, Math.min(1.15, lum / 0.28));
+              const cSpec = Math.pow(Math.max(0, cShade - 0.78), 2.0) * 90;
+              d[idx]     = Math.max(0, Math.min(255, Math.round(cr * cShade + cSpec)));
+              d[idx + 1] = Math.max(0, Math.min(255, Math.round(cg * cShade + cSpec)));
+              d[idx + 2] = Math.max(0, Math.min(255, Math.round(cb * cShade + cSpec)));
+            } else if (rId !== "stock" && !isColoredCaliper && lum >= 0.20) {
+              // Alloy spokes, lip & hub — strictly excludes dark rubber tires & inner brake gaps
+              const [mr, mg, mb] = __RIM_RGB[rId];
+              const lNormR = Math.max(0.18, Math.min(1.42, lum / 0.52));
+              let nr, ng, nb;
+              if (rId === "black") {
+                const sh = Math.pow(lNormR, 1.35) * 0.42;
+                const sp = Math.pow(Math.max(0, lNormR - 0.65), 2.0) * 125;
+                nr = mr * sh + sp; ng = mg * sh + sp; nb = mb * sh + sp;
+              } else {
+                const sh = Math.pow(lNormR, 0.96) * 0.92;
+                const sp = Math.pow(Math.max(0, lNormR - 0.76), 2.1) * 110;
+                nr = mr * sh + sp; ng = mg * sh + sp; nb = mb * sh + sp;
+              }
+              d[idx]     = Math.max(0, Math.min(255, Math.round(nr)));
+              d[idx + 1] = Math.max(0, Math.min(255, Math.round(ng)));
+              d[idx + 2] = Math.max(0, Math.min(255, Math.round(nb)));
+            }
+          }
+          continue;
+        }
+
+        // ---- B. STRICT BODY-ONLY PAINT MASKING (zero halo, zero fringe, zero bleed!) ----
+        if (pId === "stock") continue;
+        // Strict interior alpha gate + 2px erosion (eliminates colored silhouette halo completely!)
+        if (a < 245) continue;
+        const xL = Math.max(0, x - 2), xR = Math.min(w - 1, x + 2);
+        if (alphaCopy[yUp + x] < 200 || alphaCopy[yDn + x] < 200 || alphaCopy[yRow + xL] < 200 || alphaCopy[yRow + xR] < 200) continue;
+
+        // Exclude black trim, rubber weatherstripping, grilles, intake ducts & exhaust tips
+        if (lum < (isDarkBase ? 0.055 : (carId === "golf_r" ? 0.215 : 0.115))) continue;
+        // Exclude studio shadow slab on R32 GT-R & very low edge pixels
+        if (carId === "gtr" && ny > 0.822) continue;
+        if (!isDarkBase && ny > 0.72 && lum < 0.28 && sat < 0.24) continue;
+        // Exclude Golf R baked-in dark studio background patch above windshield/roof
+        if (carId === "golf_r" && ny < 0.30 && nx > 0.45 && lum < 0.28 && sat < 0.18) continue;
+        // Exclude rear taillights & front amber turn signals
         const nx = x / w;
-        const isRearLamp = (nx < 0.14 && ny > 0.30 && ny < 0.68 && r > 125 && r > g * 1.65 && r > b * 1.65);
-        if (isRearLamp) continue;
-        // Exclude front amber turn signals / bright LED headlamp cores
-        const isAmberLamp = (nx > 0.80 && r > 165 && g > 80 && b < 95);
-        if (isAmberLamp) continue;
-
+        if (nx < 0.14 && ny > 0.30 && ny < 0.68 && r > 125 && r > g * 1.65 && r > b * 1.65) continue;
+        if (nx > 0.80 && r > 165 && g > 80 && b < 95) continue;
         // Exclude per-car window glass polygon(s)
         let inGlass = false;
         if (meta.windows) {
@@ -5512,42 +5614,30 @@ const CITY_MAP_SRC = "data:image/webp;base64,UklGRjyUAgBXRUJQVlA4IDCUAgAwsAmdASr
         }
         if (inGlass) continue;
 
-        // Exclude dark lower underbody grille/diffuser plastic on bright cars
-        const maxC = Math.max(r, g, b), minC = Math.min(r, g, b);
-        const sat = maxC > 0 ? (maxC - minC) / maxC : 0;
-        if (carId === 'gtr' && ny > 0.885) continue;
-        if (!isDarkBase && ny > 0.72 && lum < 0.24 && sat < 0.22) continue;
-
-        // Luminance-preserving metallic clearcoat paint shader
-        // Normalize luminance relative to the car's own stock panel brightness
-        const refLum = Math.max(0.20, meta.baseLum);
-        let lNorm = lum / refLum;
-        lNorm = Math.max(0.06, Math.min(1.55, lNorm));
+        // Luminance-preserving metallic clearcoat paint curve
+        const [tr, tg, tb] = __PAINT_RGB[pId];
+        const refLum = Math.max(0.22, meta.baseLum);
+        const lNorm = Math.max(0.06, Math.min(1.55, lum / refLum));
 
         let nr, ng, nb;
         if (isBlackPaint) {
-          // Deep glossy obsidian preserving studio sky reflections & creases
           const shade = Math.pow(lNorm, 1.45) * 0.48;
           const spec = Math.pow(Math.max(0, lNorm - 0.52), 2.1) * 140;
           nr = tr * shade + spec * 0.92 + 5;
           ng = tg * shade + spec * 0.95 + 7;
           nb = tb * shade + spec * 1.05 + 10;
         } else if (isLightPaint) {
-          // Crisp satin pearl white with realistic shadow sculpting
           const shade = Math.pow(lNorm, 0.88) * 0.96;
           nr = Math.min(255, tr * shade);
           ng = Math.min(255, tg * shade);
           nb = Math.min(255, tb * shade);
         } else {
-          // Metallic clearcoat curve: rich saturated midtones, deep panel gaps, bright white specular sheen
           const shade = Math.pow(lNorm, 1.05) * 0.96;
           const spec = Math.pow(Math.max(0, lNorm - (isDarkBase ? 0.92 : 0.72)), 2.25) * (isDarkBase ? 115 : 145);
           nr = tr * shade + spec;
           ng = tg * shade + spec;
           nb = tb * shade + spec;
         }
-
-        // Smooth blend on neutral trim boundaries (keep B-pillars & window rubber crisp)
         d[idx]     = Math.max(0, Math.min(255, Math.round(nr)));
         d[idx + 1] = Math.max(0, Math.min(255, Math.round(ng)));
         d[idx + 2] = Math.max(0, Math.min(255, Math.round(nb)));
@@ -5585,7 +5675,9 @@ const CITY_MAP_SRC = "data:image/webp;base64,UklGRjyUAgBXRUJQVlA4IDCUAgAwsAmdASr
     const info = CAR_SPRITE_DATA[carId];
     const meta = window.__CAR_BODY_META[carId] || window.__CAR_BODY_META.golf_r;
     const paintId = (vis && vis.paint) ? vis.paint : "stock";
-    const painted = window.__getPaintedCarCanvas(carId, img, paintId);
+    const rimId = (vis && vis.rim) ? vis.rim : "stock";
+    const caliperId = (vis && vis.caliper) ? vis.caliper : "stock";
+    const painted = window.__getPaintedCarCanvas(carId, img, paintId, rimId, caliperId);
     const bodyTopY = topY + (dropPx || 0);
 
     // Layer 1: Upper body (shifted down by dropPx so fenders tuck over planted wheels!)
@@ -5806,7 +5898,7 @@ const CITY_MAP_SRC = "data:image/webp;base64,UklGRjyUAgBXRUJQVlA4IDCUAgAwsAmdASr
           c.rotate(wheelAngle);
           c.translate(-cx, -cy);
         }
-        c.drawImage(img, leftX, topY, drawW, drawH);
+        c.drawImage(painted, leftX, topY, drawW, drawH);
         c.restore();
       });
     }
@@ -6173,8 +6265,12 @@ const CITY_MAP_SRC = "data:image/webp;base64,UklGRjyUAgBXRUJQVlA4IDCUAgAwsAmdASr
           </div>
         </div>
       `;
+      if (!vis.rim) vis.rim = "stock";
+      if (!vis.caliper) vis.caliper = "stock";
       visEl.innerHTML =
         makeGroup("Paint Finish", "paint", PAINT_OPTIONS, true) +
+        makeGroup("Rim / Wheel Finish", "rim", RIM_OPTIONS, true) +
+        makeGroup("Brake Caliper Color", "caliper", CALIPER_OPTIONS, true) +
         makeGroup("Rear Aero / Wing", "wing", WING_OPTIONS) +
         makeGroup("Body Kit / Aero", "kit", KIT_OPTIONS) +
         makeGroup("Ride Height", "height", HEIGHT_OPTIONS) +
