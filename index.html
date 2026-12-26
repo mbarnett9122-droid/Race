@@ -1540,10 +1540,16 @@
     -webkit-user-select: none !important;
     -webkit-touch-callout: none !important;
   }
+  .controls-right {
+    flex-direction: column !important;
+    align-items: flex-end !important;
+    justify-content: flex-end !important;
+    gap: 5px !important;
+  }
   .gas-hold-pill {
-    position: absolute;
-    top: 6px;
-    right: 6px;
+    position: static;
+    align-self: flex-end;
+    flex: 0 0 auto;
     z-index: 6;
     border: 1px solid rgba(255,255,255,0.16);
     background: rgba(15, 23, 42, 0.72);
@@ -1573,6 +1579,105 @@
     box-shadow: inset 0 0 22px rgba(16, 185, 129, 0.18), 0 0 16px rgba(16, 185, 129, 0.18) !important;
   }
 
+
+  /* === PORTRAIT MOBILE COCKPIT CLEANUP (zero HUD overlap!) === */
+  .cc-canvas {
+    width: 100%;
+    height: 92px;
+    display: block;
+    background: radial-gradient(ellipse at 50% 82%, rgba(30,41,59,0.35), rgba(6,10,18,0.0) 70%);
+    border-radius: 8px;
+  }
+  .vis-action-bar {
+    position: sticky;
+    bottom: 8px;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: rgba(11, 17, 30, 0.96);
+    border: 1px solid rgba(56, 189, 248, 0.38);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+    margin-top: 2px;
+  }
+  .vis-action-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .vis-action-meta .vam-title {
+    font-size: 11px;
+    font-weight: 800;
+    color: #e2e8f0;
+    letter-spacing: 0.3px;
+  }
+  .vis-action-meta .vam-sub {
+    font-size: 10px;
+    color: #94a3b8;
+  }
+  .vis-action-btns {
+    display: flex;
+    gap: 6px;
+    flex: 0 0 auto;
+  }
+  .vis-revert-btn {
+    padding: 8px 11px;
+    border-radius: 8px;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    background: rgba(30, 41, 59, 0.72);
+    color: #cbd5e1;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .vis-apply-btn {
+    padding: 8px 14px;
+    border-radius: 8px;
+    border: 1px solid rgba(56, 189, 248, 0.7);
+    background: linear-gradient(135deg, #0284c7, #2563eb);
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .vis-apply-btn.free {
+    background: linear-gradient(135deg, #059669, #10b981);
+    border-color: rgba(52, 211, 153, 0.75);
+  }
+  .vis-apply-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    background: #1e293b;
+    border-color: rgba(148, 163, 184, 0.25);
+  }
+  @media (max-width: 560px) {
+    .shifter-dock {
+      grid-column: 1 !important;
+      grid-row: 2 !important;
+      align-self: end !important;
+    }
+    .controls-right {
+      grid-column: 2 !important;
+      grid-row: 2 !important;
+      align-self: end !important;
+      height: 100% !important;
+      justify-content: flex-end !important;
+    }
+    .gas-pedal {
+      height: calc(100% - 24px) !important;
+      min-height: 62px !important;
+    }
+    .cluster {
+      grid-column: 1 / 3 !important;
+      grid-row: 1 !important;
+    }
+    .rpm-scale { display: none !important; }
+    .rpm-ribbon-wrap { margin-bottom: 2px !important; }
+  }
 
   /* === CITY MAP HOME SCREEN + GARAGE + DEALER + SHOP + LADDER === */
   .hub-screen {
@@ -3777,7 +3882,8 @@
   function resetRace(startTree = false) {
     resultOverlay.classList.add("hidden");
     if (startTree) introOverlay.classList.add("hidden");
-    const rv = RIVALS[currentRivalIdx];
+    if (currentRivalIdx < 0 || currentRivalIdx >= RIVALS.length) currentRivalIdx = 0;
+    const rv = RIVALS[currentRivalIdx] || RIVALS[0];
     rivalNameHud.textContent = rv.name;
 
     particles.length = 0; camX = 0; shakeMag = 0; treeElapsed = 0;
@@ -4085,6 +4191,7 @@
   function renderWorld() {
     const W = stageWrap.clientWidth, H = stageWrap.clientHeight;
     if (W <= 0 || H <= 0) return;
+    if (canvas.width <= 1 || canvas.height <= 1) resizeCanvas();
 
     const kmh = player.v * 3.6;
     const rpmShake = (state === "racing" && player.rpm > 5800) ? ((player.rpm - 5800) / 1200) * 1.45 : 0;
@@ -4389,9 +4496,19 @@
       }
     });
 
-    const rv = RIVALS[currentRivalIdx];
+    const rv = RIVALS[currentRivalIdx] || RIVALS[0];
     drawTopDownCar(rX, rY, rv.color || "#5c636e", rv.colorDark || "#2c3138", rv.caliperColor || "#f59e0b", false, rival, scale);
-    drawTopDownCar(pX, pY, "#f1f5f9", "#94a3b8", "#1e6bff", true, player, scale);
+    const __pVis = window.__getActiveVisuals ? window.__getActiveVisuals() : null;
+    const __pCol = (window.__getPaintHex && __pVis) ? window.__getPaintHex(__pVis.paint) : { body: "#f1f5f9", dark: "#94a3b8" };
+    const __pAcc = (window.__getCaliperHex && __pVis) ? window.__getCaliperHex(__pVis.caliper) : "#1e6bff";
+    if (__pVis && __pVis.underglow && __pVis.underglow !== "off") {
+      const ugColors = { white:"226,232,240", blue:"56,189,248", emerald:"16,185,129", amber:"245,158,11", crimson:"239,68,68" };
+      const ug = ctx.createRadialGradient(pX, pY, 4, pX, pY, 58 * scale);
+      ug.addColorStop(0, `rgba(${ugColors[__pVis.underglow] || "56,189,248"},0.48)`);
+      ug.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = ug; ctx.beginPath(); ctx.arc(pX, pY, 58 * scale, 0, Math.PI * 2); ctx.fill();
+    }
+    drawTopDownCar(pX, pY, __pCol.body, __pCol.dark, __pAcc, true, player, scale);
 
     drawSpeedStreaks(W, H, kmh, true);
   }
@@ -4559,9 +4676,20 @@
       drawRearCar(W * 0.5 + rr.half * 0.42, rr.y, rr.s * 1.15, rv.color || "#5c636e", rv.colorDark || "#2c3138", rv.caliperColor || "#f59e0b", rival);
     }
 
-    // Player rear car anchored low-center
+    // Player rear car anchored low-center (uses active saved paint/caliper/underglow!)
     const pr = proj(5.2);
-    drawRearCar(W * 0.5 - pr.half * 0.36, pr.y, pr.s * 1.18, "#f1f5f9", "#64748b", "#1e6bff", player);
+    const __cVis = window.__getActiveVisuals ? window.__getActiveVisuals() : null;
+    const __cCol = (window.__getPaintHex && __cVis) ? window.__getPaintHex(__cVis.paint) : { body: "#f1f5f9", dark: "#64748b" };
+    const __cAcc = (window.__getCaliperHex && __cVis) ? window.__getCaliperHex(__cVis.caliper) : "#1e6bff";
+    const __pcx = W * 0.5 - pr.half * 0.36;
+    if (__cVis && __cVis.underglow && __cVis.underglow !== "off") {
+      const ugColors = { white:"226,232,240", blue:"56,189,248", emerald:"16,185,129", amber:"245,158,11", crimson:"239,68,68" };
+      const ug = ctx.createRadialGradient(__pcx, pr.y + 4, 4, __pcx, pr.y + 8, 92 * pr.s);
+      ug.addColorStop(0, `rgba(${ugColors[__cVis.underglow] || "56,189,248"},0.58)`);
+      ug.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = ug; ctx.beginPath(); ctx.ellipse(__pcx, pr.y + 6, 92 * pr.s, 16 * pr.s, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    drawRearCar(__pcx, pr.y, pr.s * 1.18, __cCol.body, __cCol.dark, __cAcc, player);
 
     drawSpeedStreaks(W, H, kmh, false);
   }
@@ -4668,7 +4796,11 @@ const CITY_MAP_SRC = "data:image/webp;base64,UklGRjyUAgBXRUJQVlA4IDCUAgAwsAmdASr
       ctx.translate(0, 2);
       ctx.scale(1, -0.45);
       ctx.globalAlpha = isPlayer ? 0.20 : 0.16;
-      ctx.drawImage(img, leftX, topY, drawW, drawH);
+      let __reflSrc = img;
+      if (isPlayer && __vis && window.__getPaintedCarCanvas) {
+        try { __reflSrc = window.__getPaintedCarCanvas(key, img, __vis.paint || "stock", __vis.rim || "stock", __vis.caliper || "stock") || img; } catch (_) {}
+      }
+      ctx.drawImage(__reflSrc, leftX, topY, drawW, drawH);
       ctx.restore();
     }
 
@@ -4831,8 +4963,12 @@ const CITY_MAP_SRC = "data:image/webp;base64,UklGRjyUAgBXRUJQVlA4IDCUAgAwsAmdASr
     if (!lastTs) lastTs = ts;
     const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
     lastTs = ts;
-    update(dt);
-    renderWorld();
+    try {
+      update(dt);
+      renderWorld();
+    } catch (err) {
+      console.error("[RaceLoop] Frame error caught:", err);
+    }
     rafId = requestAnimationFrame(loop);
   }
 
@@ -5255,9 +5391,96 @@ const CITY_MAP_SRC = "data:image/webp;base64,UklGRjyUAgBXRUJQVlA4IDCUAgAwsAmdASr
     if (!save.upgrades[id]) save.upgrades[id] = defaultUpgrades();
     return save.upgrades[id];
   }
+  const VIS_PRICES = {
+    paint: 650,
+    rim: 800,
+    caliper: 250,
+    wing: 900,
+    kit: 1200,
+    height: 550,
+    tint: 350,
+    underglow: 450
+  };
+  let shopPreviewVis = null; // Live unsaved sampling state inside Body Shop
+
   function getVisuals(id) {
+    if (!save.visuals) save.visuals = {};
     if (!save.visuals[id]) save.visuals[id] = defaultVisuals();
-    return save.visuals[id];
+    const v = save.visuals[id];
+    if (!v.rim) v.rim = "stock";
+    if (!v.caliper) v.caliper = "stock";
+    return v;
+  }
+  function getOwnedVisMap(id) {
+    if (!save.ownedVisualMods) save.ownedVisualMods = {};
+    if (!save.ownedVisualMods[id]) {
+      const cur = getVisuals(id);
+      const mk = (k, def) => {
+        const s = [def];
+        if (cur[k] && cur[k] !== def) s.push(cur[k]);
+        return s;
+      };
+      save.ownedVisualMods[id] = {
+        paint: mk("paint", "stock"),
+        rim: mk("rim", "stock"),
+        caliper: mk("caliper", "stock"),
+        wing: mk("wing", "stock"),
+        kit: mk("kit", "stock"),
+        height: mk("height", "stock"),
+        tint: mk("tint", "stock"),
+        underglow: mk("underglow", "off")
+      };
+    }
+    return save.ownedVisualMods[id];
+  }
+  function isVisOwned(id, key, val) {
+    if (val === "stock" || val === "off") return true;
+    const m = getOwnedVisMap(id);
+    if (!m[key]) m[key] = [key === "underglow" ? "off" : "stock"];
+    return m[key].includes(val);
+  }
+  window.__getPaintHex = function(paintId) {
+    const rgb = (typeof __PAINT_RGB !== "undefined" && __PAINT_RGB[paintId]) ? __PAINT_RGB[paintId] : null;
+    if (!rgb) return { body: "#f1f5f9", dark: "#64748b" };
+    const hx = (r, g, b) => "#" + [r,g,b].map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("");
+    return { body: hx(rgb[0], rgb[1], rgb[2]), dark: hx(rgb[0]*0.48, rgb[1]*0.48, rgb[2]*0.48) };
+  };
+  window.__getCaliperHex = function(calId) {
+    const rgb = (typeof __CALIPER_RGB !== "undefined" && __CALIPER_RGB[calId]) ? __CALIPER_RGB[calId] : null;
+    if (!rgb) return "#1e6bff";
+    return "#" + rgb.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("");
+  };
+  function drawMiniCarCanvas(canvasEl, carId, vis) {
+    if (!canvasEl || !CAR_SPRITE_DATA[carId]) return;
+    const img = CAR_IMAGES[carId];
+    if (!img || !img.complete || img.naturalWidth === 0) {
+      if (img) img.addEventListener("load", () => drawMiniCarCanvas(canvasEl, carId, vis), { once: true });
+      return;
+    }
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const W = canvasEl.clientWidth || 180, H = canvasEl.clientHeight || 92;
+    canvasEl.width = Math.max(1, Math.floor(W * dpr));
+    canvasEl.height = Math.max(1, Math.floor(H * dpr));
+    const c = canvasEl.getContext("2d");
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.clearRect(0, 0, W, H);
+    const info = CAR_SPRITE_DATA[carId];
+    const drawW = Math.min(W * 0.90, H * 0.72 * info.aspect);
+    const drawH = drawW / info.aspect;
+    const lx = (W - drawW) * 0.5;
+    const groundY = H * 0.86;
+    const ty = groundY - drawH + 2;
+    const dropPx = (vis && vis.height === "slammed") ? 5 : (vis && vis.height === "lowered") ? 3 : 0;
+    const sh = c.createRadialGradient(W * 0.5, groundY, drawW * 0.08, W * 0.5, groundY, drawW * 0.48);
+    sh.addColorStop(0, "rgba(0,0,0,0.85)");
+    sh.addColorStop(1, "rgba(0,0,0,0)");
+    c.fillStyle = sh;
+    c.beginPath(); c.ellipse(W * 0.5, groundY + 1, drawW * 0.48, 5.5, 0, 0, Math.PI * 2); c.fill();
+    if (window.__drawCarComposite) {
+      window.__drawCarComposite(c, carId, img, lx, ty, drawW, drawH, drawW / 228, vis || defaultVisuals(), dropPx, 0);
+    } else {
+      c.drawImage(img, lx, ty, drawW, drawH);
+    }
   }
 
   function computeCarStats(id) {
@@ -5498,11 +5721,52 @@ const CITY_MAP_SRC = "data:image/webp;base64,UklGRjyUAgBXRUJQVlA4IDCUAgAwsAmdASr
     const oc = off.getContext("2d", { willReadFrequently: true });
     oc.drawImage(img, 0, 0, w, h);
 
-    const idata = oc.getImageData(0, 0, w, h);
+    let idata;
+    try { idata = oc.getImageData(0, 0, w, h); } catch (_) { return img; }
     const d = idata.data;
-    // Snapshot alpha channel for strict 2px silhouette interior erosion (zero edge halo!)
+    // Snapshot alpha channel + build exterior-connected dark studio-halo mask
+    // Eliminates baked-in dark background glows above roofs on ALL 8 sprites!
     const alphaCopy = new Uint8Array(w * h);
-    for (let i = 0; i < w * h; i++) alphaCopy[i] = d[i * 4 + 3];
+    const haloMask = new Uint8Array(w * h);
+    const queue = [];
+    for (let y = 0; y < h; y++) {
+      const yw = y * w;
+      for (let x = 0; x < w; x++) {
+        const i = yw + x;
+        const a = d[i * 4 + 3];
+        alphaCopy[i] = a;
+        if (a < 235) {
+          haloMask[i] = 1;
+          if (y < h * 0.68) queue.push(i);
+        }
+      }
+    }
+    let head = 0;
+    const isHaloSeed = (i) => {
+      const r = d[i * 4], g = d[i * 4 + 1], b = d[i * 4 + 2];
+      const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+      const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+      const sat = mx > 0 ? (mx - mn) / mx : 0;
+      const ny = Math.floor(i / w) / h;
+      return ny < 0.44 && lum < 0.25 && sat < 0.28;
+    };
+    while (head < queue.length) {
+      const cur = queue[head++];
+      const cx = cur % w, cy = (cur - cx) / w;
+      const nbrs = [];
+      if (cx > 0) nbrs.push(cur - 1);
+      if (cx < w - 1) nbrs.push(cur + 1);
+      if (cy > 0) nbrs.push(cur - w);
+      if (cy < h - 1) nbrs.push(cur + w);
+      for (let k = 0; k < nbrs.length; k++) {
+        const ni = nbrs[k];
+        if (haloMask[ni]) continue;
+        if (isHaloSeed(ni)) {
+          haloMask[ni] = 1;
+          queue.push(ni);
+        }
+      }
+    }
 
     const rx = info.rear[0] * w, ry = info.rear[1] * h, rRad = info.rear[2] * h;
     const fx = info.front[0] * w, fy = info.front[1] * h, fRad = info.front[2] * h;
@@ -5599,11 +5863,11 @@ const CITY_MAP_SRC = "data:image/webp;base64,UklGRjyUAgBXRUJQVlA4IDCUAgAwsAmdASr
         // Exclude studio shadow slab on R32 GT-R & very low edge pixels
         if (carId === "gtr" && ny > 0.822) continue;
         if (!isDarkBase && ny > 0.72 && lum < 0.28 && sat < 0.24) continue;
-        // Exclude Golf R baked-in dark studio background patch above windshield/roof
-        if (carId === "golf_r" && ny < 0.30 && nx > 0.45 && lum < 0.28 && sat < 0.18) continue;
-        // Exclude rear taillights & front amber turn signals
+        // Exclude exterior-connected dark studio backdrop halo above roofs (all 8 cars)
+        if (haloMask[pIdx]) continue;
+        // Exclude rear taillights & front amber turn signals (tightened so red cars stay painted!)
         const nx = x / w;
-        if (nx < 0.14 && ny > 0.30 && ny < 0.68 && r > 125 && r > g * 1.65 && r > b * 1.65) continue;
+        if (carId !== "ctr" && nx < 0.11 && ny > 0.34 && ny < 0.58 && r > 135 && r > g * 1.85 && r > b * 1.85) continue;
         if (nx > 0.80 && r > 165 && g > 80 && b < 95) continue;
         // Exclude per-car window glass polygon(s)
         let inGlass = false;
@@ -5677,7 +5941,8 @@ const CITY_MAP_SRC = "data:image/webp;base64,UklGRjyUAgBXRUJQVlA4IDCUAgAwsAmdASr
     const paintId = (vis && vis.paint) ? vis.paint : "stock";
     const rimId = (vis && vis.rim) ? vis.rim : "stock";
     const caliperId = (vis && vis.caliper) ? vis.caliper : "stock";
-    const painted = window.__getPaintedCarCanvas(carId, img, paintId, rimId, caliperId);
+    let painted = img;
+    try { painted = window.__getPaintedCarCanvas(carId, img, paintId, rimId, caliperId) || img; } catch (_) { painted = img; }
     const bodyTopY = topY + (dropPx || 0);
 
     // Layer 1: Upper body (shifted down by dropPx so fenders tuck over planted wheels!)
@@ -5927,7 +6192,7 @@ const CITY_MAP_SRC = "data:image/webp;base64,UklGRjyUAgBXRUJQVlA4IDCUAgAwsAmdASr
     const img = CAR_IMAGES[id];
     if (!info || !img || !img.complete || img.naturalWidth === 0) return;
 
-    const vis = getVisuals(id);
+    const vis = (canvasId === "shopPreviewCanvas" && shopPreviewVis) ? shopPreviewVis : getVisuals(id);
     const dropPx = vis.height === "slammed" ? 10 : vis.height === "lowered" ? 5 : 0;
     const maxW = Math.min(rect.width * 0.80, 390);
     const drawW = maxW;
@@ -6015,10 +6280,9 @@ const CITY_MAP_SRC = "data:image/webp;base64,UklGRjyUAgBXRUJQVlA4IDCUAgAwsAmdASr
       const c = getCarSpec(id);
       const s = computeCarStats(id);
       const isAct = id === save.activeCar;
-      const src = CAR_SPRITE_DATA[id] ? CAR_SPRITE_DATA[id].src : "";
       return `
         <div class="car-card ${isAct ? "active-ride" : ""}">
-          <img src="${src}" alt="${c.name}" />
+          <canvas class="cc-canvas" data-garage-car="${id}" aria-label="${c.name}"></canvas>
           <div class="cc-head"><span class="cc-name">${c.name}</span><span class="cc-tag">${c.drive}</span></div>
           <div class="cc-meta"><span>${s.hp} HP · ${s.mass} kg</span><span>Est. 1/4: ${s.estET}s</span></div>
           <div class="pb-grid">${["1/4","1/2","1"].map(k => {
@@ -6030,6 +6294,10 @@ const CITY_MAP_SRC = "data:image/webp;base64,UklGRjyUAgBXRUJQVlA4IDCUAgAwsAmdASr
         </div>
       `;
     }).join("");
+    grid.querySelectorAll("[data-garage-car]").forEach(cv => {
+      const cid = cv.dataset.garageCar;
+      drawMiniCarCanvas(cv, cid, getVisuals(cid));
+    });
     grid.querySelectorAll("[data-select-car]").forEach(btn => {
       btn.addEventListener("click", () => {
         save.activeCar = btn.dataset.selectCar;
@@ -6114,12 +6382,6 @@ const CITY_MAP_SRC = "data:image/webp;base64,UklGRjyUAgBXRUJQVlA4IDCUAgAwsAmdASr
       swEl.querySelectorAll("[data-dlr-col]").forEach(b => {
         b.addEventListener("click", () => {
           dealerPreviewColor = b.dataset.dlrCol;
-          // If already owned, immediately save selected paint onto the car!
-          if (save.owned.includes(sel.id) && typeof getVisuals === "function") {
-            const v = getVisuals(sel.id);
-            v.paint = dealerPreviewColor;
-            persistSave();
-          }
           renderDealer();
         });
       });
@@ -6181,12 +6443,11 @@ const CITY_MAP_SRC = "data:image/webp;base64,UklGRjyUAgBXRUJQVlA4IDCUAgAwsAmdASr
       const cOwned = save.owned.includes(c.id);
       const cActive = save.activeCar === c.id;
       const cSel = dealerSelectedId === c.id;
-      const src = CAR_SPRITE_DATA[c.id] ? CAR_SPRITE_DATA[c.id].src : "";
       const tagText = cActive ? "DRIVING" : (cOwned ? "OWNED" : `$${c.price.toLocaleString()}`);
       const btnCls = cOwned ? (cActive ? "owned" : "buy") : (save.cash >= c.price ? "buy" : "cant");
       return `
         <div class="car-card ${cActive ? "active-ride" : ""} ${cSel ? "selected-dlr" : ""}" data-select-dlr="${c.id}" style="cursor:pointer;">
-          <img src="${src}" alt="${c.name}" />
+          <canvas class="cc-canvas" data-dealer-car="${c.id}" aria-label="${c.name}"></canvas>
           <div class="cc-head"><span class="cc-name">${c.name}</span><span class="cc-tag">${c.drive}</span></div>
           <div class="cc-meta"><span>${c.baseHp} HP · ${c.baseMass} kg</span><span>Est. ${estQuarterET(c)}s</span></div>
           <button class="cc-btn ${btnCls}" type="button">${tagText}</button>
@@ -6194,6 +6455,11 @@ const CITY_MAP_SRC = "data:image/webp;base64,UklGRjyUAgBXRUJQVlA4IDCUAgAwsAmdASr
       `;
     }).join("");
 
+    grid.querySelectorAll("[data-dealer-car]").forEach(cv => {
+      const cid = cv.dataset.dealerCar;
+      const cvVis = save.owned.includes(cid) ? getVisuals(cid) : defaultVisuals();
+      drawMiniCarCanvas(cv, cid, cvVis);
+    });
     grid.querySelectorAll("[data-select-dlr]").forEach(card => {
       card.addEventListener("click", () => {
         dealerSelectedId = card.dataset.selectDlr;
@@ -6249,24 +6515,56 @@ const CITY_MAP_SRC = "data:image/webp;base64,UklGRjyUAgBXRUJQVlA4IDCUAgAwsAmdASr
       });
     }
 
-    const vis = getVisuals(save.activeCar);
+    const savedVis = getVisuals(save.activeCar);
+    if (!shopPreviewVis) shopPreviewVis = { ...savedVis };
+    const vis = shopPreviewVis;
     const visEl = document.getElementById("shopPanelVisual");
     if (visEl) {
+      const VIS_KEYS = ["paint", "rim", "caliper", "wing", "kit", "height", "tint", "underglow"];
+      let pendingCost = 0;
+      let changedCount = 0;
+      const toBuy = [];
+      VIS_KEYS.forEach(k => {
+        if (vis[k] !== savedVis[k]) changedCount++;
+        if (!isVisOwned(save.activeCar, k, vis[k])) {
+          pendingCost += VIS_PRICES[k] || 0;
+          toBuy.push([k, vis[k]]);
+        }
+      });
+      const canAfford = save.cash >= pendingCost;
+
       const makeGroup = (title, key, opts, withSwatch = false) => `
         <div class="vis-group">
-          <div class="vis-title">${title}</div>
+          <div class="vis-title">${title} <span style="float:right;color:#64748b;font-weight:700;">$${(VIS_PRICES[key]||0).toLocaleString()}</span></div>
           <div class="vis-opts">
-            ${opts.map(o => `
+            ${opts.map(o => {
+              const owned = isVisOwned(save.activeCar, key, o.id);
+              const tag = owned ? "" : ` <span style="opacity:.65;font-size:9px;">$${VIS_PRICES[key]}</span>`;
+              return `
               <button class="vis-btn ${vis[key] === o.id ? "active" : ""}" data-vis-key="${key}" data-vis-val="${o.id}" type="button">
                 ${withSwatch ? `<span class="swatch" style="background:${o.swatch};"></span>` : ""}
-                <span>${o.label}</span>
-              </button>
-            `).join("")}
+                <span>${o.label}${tag}</span>
+              </button>`;
+            }).join("")}
           </div>
         </div>
       `;
       if (!vis.rim) vis.rim = "stock";
       if (!vis.caliper) vis.caliper = "stock";
+      const barHtml = `
+        <div class="vis-action-bar">
+          <div class="vis-action-meta">
+            <span class="vam-title">${changedCount === 0 ? "Current Owned Build" : (pendingCost > 0 ? `Previewing ${changedCount} change${changedCount>1?"s":""}` : `Ready to Equip`)}</span>
+            <span class="vam-sub">${changedCount === 0 ? "Tap any option to preview live" : (pendingCost > 0 ? `Unpurchased items revert on exit · $${pendingCost.toLocaleString()}` : "All sampled items owned (Free)")}</span>
+          </div>
+          <div class="vis-action-btns">
+            ${changedCount > 0 ? `<button class="vis-revert-btn" id="btnVisRevert" type="button">Revert</button>` : ""}
+            <button class="vis-apply-btn ${pendingCost === 0 && changedCount > 0 ? "free" : ""}" id="btnVisApply" ${changedCount === 0 || (pendingCost > 0 && !canAfford) ? "disabled" : ""} type="button">
+              ${changedCount === 0 ? "Equipped" : (pendingCost > 0 ? (canAfford ? `Buy / Apply · $${pendingCost.toLocaleString()}` : `Need $${(pendingCost - save.cash).toLocaleString()}`) : "Apply (Free)")}
+            </button>
+          </div>
+        </div>`;
+
       visEl.innerHTML =
         makeGroup("Paint Finish", "paint", PAINT_OPTIONS, true) +
         makeGroup("Rim / Wheel Finish", "rim", RIM_OPTIONS, true) +
@@ -6275,14 +6573,32 @@ const CITY_MAP_SRC = "data:image/webp;base64,UklGRjyUAgBXRUJQVlA4IDCUAgAwsAmdASr
         makeGroup("Body Kit / Aero", "kit", KIT_OPTIONS) +
         makeGroup("Ride Height", "height", HEIGHT_OPTIONS) +
         makeGroup("Window Tint", "tint", TINT_OPTIONS) +
-        makeGroup("Underglow", "underglow", UNDERGLOW_OPTIONS, true);
+        makeGroup("Underglow", "underglow", UNDERGLOW_OPTIONS, true) +
+        barHtml;
 
       visEl.querySelectorAll("[data-vis-key]").forEach(btn => {
         btn.addEventListener("click", () => {
-          vis[btn.dataset.visKey] = btn.dataset.visVal;
-          persistSave();
+          shopPreviewVis[btn.dataset.visKey] = btn.dataset.visVal;
           renderShop();
         });
+      });
+      const rBtn = document.getElementById("btnVisRevert");
+      if (rBtn) rBtn.addEventListener("click", () => {
+        shopPreviewVis = { ...getVisuals(save.activeCar) };
+        renderShop();
+      });
+      const aBtn = document.getElementById("btnVisApply");
+      if (aBtn) aBtn.addEventListener("click", () => {
+        if (pendingCost > 0 && save.cash < pendingCost) return;
+        save.cash -= pendingCost;
+        const ownedMap = getOwnedVisMap(save.activeCar);
+        toBuy.forEach(([k, val]) => {
+          if (!ownedMap[k]) ownedMap[k] = [k === "underglow" ? "off" : "stock"];
+          if (!ownedMap[k].includes(val)) ownedMap[k].push(val);
+        });
+        save.visuals[save.activeCar] = { ...shopPreviewVis };
+        persistSave();
+        renderShop();
       });
     }
   }
@@ -6323,6 +6639,8 @@ const CITY_MAP_SRC = "data:image/webp;base64,UklGRjyUAgBXRUJQVlA4IDCUAgAwsAmdASr
   };
 
   function openHubScreen(name) {
+    // Auto-revert any unpurchased sampled paint/mods when leaving Body Shop
+    if (name !== "bodyshop" && shopPreviewVis) shopPreviewVis = null;
     Object.values(HUB_SCREENS).forEach(el => { if (el) el.classList.remove("active"); });
     if (!name) {
       resizeCanvas();
@@ -6664,29 +6982,11 @@ const CITY_MAP_SRC = "data:image/webp;base64,UklGRjyUAgBXRUJQVlA4IDCUAgAwsAmdASr
           c.rotate(dipAngle);
           const leftX = -drawW * 0.5;
           const topY = -drawH + 2;
-          c.drawImage(img, leftX, topY, drawW, drawH);
-          if (window.__drawCarVisualMods) {
-            window.__drawCarVisualMods(c, img, leftX, topY, drawW, drawH, scale, vis);
+          if (window.__drawCarComposite) {
+            window.__drawCarComposite(c, id, img, leftX, topY, drawW, drawH, scale, vis, dropPx, wheelAngle);
+          } else {
+            c.drawImage(img, leftX, topY, drawW, drawH);
           }
-
-          // Spin the real photographed wheel hubs smoothly!
-          [info.rear, info.front].forEach(wh => {
-            const wx = leftX + wh[0] * drawW;
-            const wy = topY + wh[1] * drawH;
-            const wr = wh[2] * drawH;
-            c.save();
-            c.beginPath(); c.arc(wx, wy, wr * 0.96, 0, Math.PI * 2); c.clip();
-            c.translate(wx, wy); c.rotate(wheelAngle);
-            c.drawImage(
-              img,
-              (wh[0] - (wr / drawW)) * img.naturalWidth,
-              (wh[1] - (wr / drawH)) * img.naturalHeight,
-              (wr * 2 / drawW) * img.naturalWidth,
-              (wr * 2 / drawH) * img.naturalHeight,
-              -wr, -wr, wr * 2, wr * 2
-            );
-            c.restore();
-          });
 
           // Red brake light flare when slowing to a stop!
           if (braking) {
