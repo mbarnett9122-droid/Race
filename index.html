@@ -1585,7 +1585,7 @@
     width: 100%;
     height: 92px;
     display: block;
-    background: radial-gradient(ellipse at 50% 82%, rgba(30,41,59,0.35), rgba(6,10,18,0.0) 70%);
+    background: transparent;
     border-radius: 8px;
   }
   .vis-action-bar {
@@ -1963,7 +1963,7 @@
     height: 76px;
     object-fit: contain;
     display: block;
-    filter: drop-shadow(0 8px 10px rgba(0,0,0,0.65));
+    filter: none;
   }
   .cc-head { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
   .cc-name { font-size: 12px; font-weight: 900; }
@@ -2209,17 +2209,10 @@
     filter: contrast(1.06) saturate(1.10);
   }
   .preview-stage {
-    background:
-      radial-gradient(ellipse at 50% 0%, rgba(186,230,253,0.16) 0%, transparent 52%),
-      radial-gradient(ellipse at 50% 86%, rgba(56,189,248,0.22) 0%, transparent 62%),
-      linear-gradient(180deg, #0d1424 0%, #070b14 70%, #101829 100%) !important;
+    background: linear-gradient(180deg, #0b111d 0%, #070b12 74%, #0d1422 100%) !important;
   }
   .preview-stage::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background: linear-gradient(108deg, transparent 28%, rgba(255,255,255,0.04) 48%, transparent 68%);
+    display: none !important;
   }
 
   .tele-v.behind { color: #fca5a5; }
@@ -5705,7 +5698,7 @@ const CITY_MAP_SRC = "data:image/webp;base64,UklGRjyUAgBXRUJQVlA4IDCUAgAwsAmdASr
     const pId = (paintId && __PAINT_RGB[paintId]) ? paintId : "stock";
     const rId = (rimId && __RIM_RGB[rimId]) ? rimId : "stock";
     const cId = (caliperId && __CALIPER_RGB[caliperId]) ? caliperId : "stock";
-    if (pId === "stock" && rId === "stock" && cId === "stock") return img;
+    // Always run clean cutout so baked-in dark studio smudges are stripped even on stock!
     if (!img || !img.complete || !img.naturalWidth) return img;
     const key = carId + "::" + pId + "::" + rId + "::" + cId;
     if (window.__paintCache[key]) return window.__paintCache[key];
@@ -5764,6 +5757,30 @@ const CITY_MAP_SRC = "data:image/webp;base64,UklGRjyUAgBXRUJQVlA4IDCUAgAwsAmdASr
         if (isHaloSeed(ni)) {
           haloMask[ni] = 1;
           queue.push(ni);
+        }
+      }
+    }
+    // Physically clear alpha on exterior-connected dark studio smudges (all 8 cars)
+    // and on the R32 GT-R's baked-in studio floor slab outside wheel contact!
+    for (let y = 0; y < h; y++) {
+      const yw = y * w;
+      const ny = y / h;
+      for (let x = 0; x < w; x++) {
+        const i = yw + x;
+        if (haloMask[i] && alphaCopy[i] >= 20) {
+          // Preserve pixels strictly inside car body lower half; clear roof/window studio clouds
+          if (ny < 0.44) {
+            d[i * 4 + 3] = 0;
+            alphaCopy[i] = 0;
+          }
+        } else if (carId === "gtr" && ny > 0.822) {
+          const dxR = x - (info.rear[0] * w), dyR = y - (info.rear[1] * h), rRad = info.rear[2] * h;
+          const dxF = x - (info.front[0] * w), dyF = y - (info.front[1] * h), fRad = info.front[2] * h;
+          const inWheel = (dxR*dxR + dyR*dyR <= (rRad*1.38)*(rRad*1.38)) || (dxF*dxF + dyF*dyF <= (fRad*1.38)*(fRad*1.38));
+          if (!inWheel) {
+            d[i * 4 + 3] = 0;
+            alphaCopy[i] = 0;
+          }
         }
       }
     }
