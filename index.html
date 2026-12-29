@@ -8684,7 +8684,7 @@ const CITY_MAP_SRC = "data:image/webp;base64,UklGRjyUAgBXRUJQVlA4IDCUAgAwsAmdASr
       car.root.rotation.y = 0;
       scene.add(car.root);
 
-      const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 120);
+      const camera = new THREE.PerspectiveCamera(44, 1, 0.1, 120);
       arrival3D = { renderer, scene, canvas: c3d, car, envTex };
 
       const start = performance.now();
@@ -8724,12 +8724,14 @@ const CITY_MAP_SRC = "data:image/webp;base64,UklGRjyUAgBXRUJQVlA4IDCUAgAwsAmdASr
           car.setFlame(fl);
         }
 
-        // Dramatic smooth low 3/4 hero camera orbit settling right in front of the car
-        const camX = (isPort ? 3.55 : 4.15) * (1 - ease * 0.18);
-        const camY = (isPort ? 1.38 : 1.24) + (1 - ease) * 0.35;
-        const camZ = (isPort ? 5.65 : 4.85) - ease * 0.35;
+        // Dramatic smooth low 3/4 hero camera orbit fitting ENTIRE car bumper-to-bumper on portrait!
+        const isNarrow = aspect < 0.75;
+        camera.fov = isNarrow ? 44 : 38;
+        const camX = (isNarrow ? 5.15 : (isPort ? 4.45 : 4.25)) * (1 - ease * 0.14);
+        const camY = (isNarrow ? 1.62 : (isPort ? 1.44 : 1.28)) + (1 - ease) * 0.30;
+        const camZ = (isNarrow ? 7.65 : (isPort ? 6.45 : 5.05)) - ease * 0.35;
         camera.position.set(camX, camY, camZ);
-        camera.lookAt(0, 0.58, zPos * 0.35 + 0.15);
+        camera.lookAt(0, 0.62, zPos * 0.32 + 0.10);
         camera.updateProjectionMatrix();
 
         renderer.render(scene, camera);
@@ -12517,20 +12519,24 @@ window.__GATE_SYNTHWAVE_SRC = "data:audio/mpeg;base64,SUQzBAAAAAABWVRYWFgAAAASAA
 
     let seed = 1337;
     const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
-    for (let i = 0; i < 16000; i++) {
+    // Smooth low-contrast longitudinal asphalt streaks (±6-10 RGB, zero sparkly gravel confetti!)
+    for (let x = 0; x < S; x += 2) {
+      const dv = Math.floor((rnd() - 0.5) * 10);
+      const v = 26 + dv;
+      ctxM.fillStyle = `rgba(${v},${v + 2},${v + 6},0.28)`;
+      ctxM.fillRect(x, 0, 2, S);
+      const bv = 128 + Math.floor((rnd() - 0.5) * 14);
+      ctxB.fillStyle = `rgba(${bv},${bv},${bv},0.35)`;
+      ctxB.fillRect(x, 0, 2, S);
+    }
+    for (let i = 0; i < 6500; i++) {
       const x = rnd() * S, y = rnd() * S;
-      const sz = rnd() > 0.85 ? 2 : 1;
-      const v = Math.floor(18 + rnd() * 38);
-      ctxM.fillStyle = `rgb(${v},${v + 2},${v + 6})`;
-      ctxM.fillRect(x, y, sz, sz);
-      const bv = Math.floor(90 + rnd() * 88);
-      ctxB.fillStyle = `rgb(${bv},${bv},${bv})`;
-      ctxB.fillRect(x, y, sz, sz);
-      if (rnd() > 0.72) {
-        const rv = Math.floor(145 + rnd() * 85);
-        ctxR.fillStyle = `rgb(${rv},${rv},${rv})`;
-        ctxR.fillRect(x, y, 2, 2);
-      }
+      const v = 22 + Math.floor(rnd() * 14);
+      ctxM.fillStyle = `rgba(${v},${v + 2},${v + 5},0.22)`;
+      ctxM.fillRect(x, y, 1, 1);
+      const bv = 122 + Math.floor(rnd() * 14);
+      ctxB.fillStyle = `rgba(${bv},${bv},${bv},0.25)`;
+      ctxB.fillRect(x, y, 1, 1);
     }
     [0, S - 42].forEach(ex => {
       const gs = ctxM.createLinearGradient(ex, 0, ex + (ex === 0 ? 42 : -42), 0);
@@ -12547,7 +12553,7 @@ window.__GATE_SYNTHWAVE_SRC = "data:audio/mpeg;base64,SUQzBAAAAAABWVRYWFgAAAASAA
       if (isSRGB && THREE.sRGBEncoding) t.encoding = THREE.sRGBEncoding;
       return t;
     };
-    return { map: cfg(cMap, true), roughnessMap: cfg(cRough, false), bumpMap: cfg(cBump, false), bumpScale: 0.032 };
+    return { map: cfg(cMap, true), roughnessMap: cfg(cRough, false), bumpMap: cfg(cBump, false), bumpScale: 0.008 };
   }
 
   function makeBrushedConcreteTex(renderer, rx, ry) {
@@ -12640,8 +12646,8 @@ window.__GATE_SYNTHWAVE_SRC = "data:audio/mpeg;base64,SUQzBAAAAAABWVRYWFgAAAASAA
     const fallbackGroup = new THREE.Group();
     const wetMaps = makeWetAsphaltPBR(renderer, 1, 180);
     const asphMat = new THREE.MeshPhysicalMaterial(Object.assign({
-      color: 0xdbe4f0, roughness: 0.62, metalness: 0.14,
-      clearcoat: 0.42, clearcoatRoughness: 0.28, envMapIntensity: 0.52
+      color: 0xbac4d4, roughness: 0.80, metalness: 0.08,
+      clearcoat: 0.08, clearcoatRoughness: 0.48, envMapIntensity: 0.36
     }, wetMaps));
     const road = new THREE.Mesh(new THREE.PlaneGeometry(12.2, 2200), asphMat);
     road.rotation.x = -Math.PI / 2; road.position.set(0, 0, 900); fallbackGroup.add(road);
@@ -12911,49 +12917,50 @@ window.__GATE_SYNTHWAVE_SRC = "data:audio/mpeg;base64,SUQzBAAAAAABWVRYWFgAAAASAA
     if (slot.cop.setSpin) slot.cop.setSpin(t * 92);
     if (slot.cop.setStrobe) slot.cop.setStrobe(t);
 
-    // 4 balanced cinema shots keeping the bridge & both cars centered on portrait & landscape!
+    // 4 dynamic portrait-safe cinema shots: both cars centered in middle third + horizon & lit skyline above!
     const midX = (s32X + copX) * 0.5;
+    const isNarrow = aspect < 0.75;
     if (t < 1.40) {
-      // Shot 1: Low front-3/4 chase looking back at BOTH cars dead-centered
+      // Shot 1: Wide low front-3/4 chase looking back straight at BOTH cars
       const p = t / 1.40;
-      slot.camera.fov = isPort ? 64 : 46;
+      slot.camera.fov = isNarrow ? 58 : (isPort ? 54 : 46);
       slot.camera.position.set(
-        isPort ? (-0.35 - p * 0.25) : (0.95 - p * 0.45),
-        isPort ? 2.15 : 1.52 + p * 0.10,
-        s32Z + (isPort ? 10.6 : 7.6)
+        isNarrow ? (0.4 - p * 0.3) : (1.2 - p * 0.5),
+        isNarrow ? 2.05 : 1.60 + p * 0.10,
+        s32Z + (isNarrow ? 15.8 : (isPort ? 12.6 : 8.8))
       );
-      slot.camera.lookAt(midX * 0.85, 0.82, s32Z - 3.6);
+      slot.camera.lookAt(midX, isNarrow ? 1.15 : 0.98, s32Z - 3.2);
     } else if (t < 2.55) {
-      // Shot 2: Balanced side-3/4 tracking pass showing both cars & strobe pools
+      // Shot 2: Wide side-3/4 tracking shot framing both cars, bridge rail & water
       const p = (t - 1.40) / 1.15;
-      slot.camera.fov = isPort ? 68 : 44;
+      slot.camera.fov = isNarrow ? 60 : (isPort ? 56 : 45);
       slot.camera.position.set(
-        isPort ? (-4.8 + p * 0.35) : (-5.4 + p * 0.45),
-        isPort ? 2.65 : 1.65,
-        s32Z - 2.6 + p * 1.8
+        isNarrow ? (-10.2 + p * 0.6) : (-6.6 + p * 0.5),
+        isNarrow ? 2.85 : 1.85,
+        s32Z - 3.2 + p * 1.8
       );
-      slot.camera.lookAt(midX, 0.82, s32Z - 2.8);
+      slot.camera.lookAt(midX, isNarrow ? 1.18 : 0.98, s32Z - 3.0);
     } else if (t < 3.15) {
-      // Shot 3: Centered rear hero chase streaking straight down the bridge toward the city skyline
+      // Shot 3: Rear hero chase straight down the bridge toward the shimmering bay & lit skyline
       const p = (t - 2.55) / 0.60;
-      slot.camera.fov = isPort ? 64 : 50;
+      slot.camera.fov = isNarrow ? 58 : (isPort ? 54 : 48);
       slot.camera.position.set(
-        -0.35 + Math.sin(p * 2.0) * 0.12,
-        isPort ? 2.25 : 1.50,
-        s32Z - (isPort ? 7.6 : 5.6)
+        midX * 0.35 + Math.sin(p * 2.0) * 0.10,
+        isNarrow ? 2.35 : 1.62,
+        s32Z - (isNarrow ? 14.5 : (isPort ? 11.2 : 7.8))
       );
-      slot.camera.lookAt(-0.42, 0.85, s32Z + 14.0);
+      slot.camera.lookAt(midX * 0.45, isNarrow ? 1.30 : 1.08, s32Z + 12.0);
     } else {
-      // Shot 4: Centered cinematic zoom-out straight into the BARNEYCORP logo reveal!
+      // Shot 4: Centered soaring zoom-out straight into the BARNEYCORP logo reveal!
       const p = Math.min(1, (t - 3.15) / 0.90);
       const ease = p * p * (3 - 2 * p);
-      slot.camera.fov = (isPort ? 64 : 50) + ease * 18;
+      slot.camera.fov = (isNarrow ? 58 : 48) + ease * 16;
       slot.camera.position.set(
-        -0.35 * (1 - ease),
-        (isPort ? 2.25 : 1.50) + ease * 23.0,
-        s32Z - (isPort ? 7.6 : 5.6) - ease * 32.0
+        midX * 0.35 * (1 - ease),
+        (isNarrow ? 2.35 : 1.62) + ease * 22.0,
+        s32Z - (isNarrow ? 14.5 : 7.8) - ease * 32.0
       );
-      slot.camera.lookAt(0, 0.85 + ease * 4.5, s32Z + 22.0 + ease * 25.0);
+      slot.camera.lookAt(0, (isNarrow ? 1.30 : 1.08) + ease * 4.5, s32Z + 18.0 + ease * 26.0);
     }
 
     slot.camera.updateProjectionMatrix();
