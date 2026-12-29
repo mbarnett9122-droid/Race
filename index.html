@@ -12145,16 +12145,16 @@ window.__POLY_HAVEN_URLS = window.__POLY_HAVEN_URLS || {
       if (slot.activeCar) { slot.studioScene.remove(slot.activeCar.root); disposeCar(slot.activeCar.root); }
       slot.activeCar = (global.__Car3D && global.__Car3D.build3DCar ? global.__Car3D.build3DCar(carId, vis) : build3DCar(carId, vis)); slot.studioScene.add(slot.activeCar.root); slot.activeSig = sig;
     }
-    const angDeg = o.angleDeg !== undefined ? o.angleDeg : 38, pitchDeg = o.pitchDeg !== undefined ? o.pitchDeg : 11, zoom = o.zoom || 1.0;
+    const angDeg = o.angleDeg !== undefined ? o.angleDeg : 36, pitchDeg = o.pitchDeg !== undefined ? o.pitchDeg : 8.5, zoom = o.zoom || 1.0;
     const rad = (angDeg * Math.PI) / 180, pRad = (pitchDeg * Math.PI) / 180;
     const aspect = slot.camera.aspect || 1.77;
-    const fov = aspect < 1.0 ? 46 : 37;
-    const fitDistW = 2.32 / (Math.max(0.36, aspect) * Math.tan((fov * Math.PI) / 360));
-    const baseDist = Math.max(aspect < 1.0 ? 8.2 : aspect < 1.35 ? 6.2 : 5.3, fitDistW);
+    const fov = aspect < 1.0 ? 42 : 32;
+    const fitDistW = 1.66 / (Math.max(0.42, aspect) * Math.tan((fov * Math.PI) / 360));
+    const baseDist = Math.max(aspect < 1.0 ? 5.5 : aspect < 1.35 ? 4.4 : 4.05, Math.min(6.4, fitDistW));
     const dist = baseDist / Math.max(0.55, Math.min(2.2, zoom));
     slot.camera.fov = fov; slot.camera.updateProjectionMatrix();
-    slot.camera.position.set(Math.cos(rad) * Math.cos(pRad) * dist, Math.max(0.55, Math.sin(pRad) * dist + 0.62), Math.sin(rad) * Math.cos(pRad) * dist);
-    slot.camera.lookAt(0, 0.56, 0);
+    slot.camera.position.set(Math.cos(rad) * Math.cos(pRad) * dist, Math.max(0.72, Math.sin(pRad) * dist + 0.46), Math.sin(rad) * Math.cos(pRad) * dist);
+    slot.camera.lookAt(0, 0.54, 0);
     slot.activeCar.beamGrp.visible = false; slot.activeCar.setFlame(0);
     slot.renderer.render(slot.studioScene, slot.camera);
     return true;
@@ -12253,19 +12253,19 @@ window.__POLY_HAVEN_URLS = window.__POLY_HAVEN_URLS || {
       slot.studioScene.add(slot.activeCar.root);
       slot.activeSig = sig;
     }
-    const angDeg = o.angleDeg !== undefined ? o.angleDeg : 38;
-    const pitchDeg = o.pitchDeg !== undefined ? o.pitchDeg : 11;
+    const angDeg = o.angleDeg !== undefined ? o.angleDeg : 36;
+    const pitchDeg = o.pitchDeg !== undefined ? o.pitchDeg : 8.0;
     const zoom = o.zoom || 1.0;
     const rad = (angDeg * Math.PI) / 180, pRad = (pitchDeg * Math.PI) / 180;
     const aspect = W / H;
-    const fov = aspect < 1.0 ? 46 : 38;
-    const fitDistW = 2.32 / (Math.max(0.36, aspect) * Math.tan((fov * Math.PI) / 360));
-    const baseDist = Math.max(aspect < 1.0 ? 8.2 : aspect < 1.35 ? 6.2 : 5.3, fitDistW);
+    const fov = aspect < 1.0 ? 40 : 30;
+    const fitDistW = 1.62 / (Math.max(0.45, aspect) * Math.tan((fov * Math.PI) / 360));
+    const baseDist = Math.max(aspect < 1.0 ? 5.2 : aspect < 1.35 ? 4.25 : 3.85, Math.min(6.0, fitDistW));
     const dist = baseDist / Math.max(0.55, Math.min(2.2, zoom));
     slot.camera.fov = fov;
     slot.camera.updateProjectionMatrix();
-    slot.camera.position.set(Math.cos(rad) * Math.cos(pRad) * dist, Math.max(0.55, Math.sin(pRad) * dist + 0.62), Math.sin(rad) * Math.cos(pRad) * dist);
-    slot.camera.lookAt(0, 0.56, 0);
+    slot.camera.position.set(Math.cos(rad) * Math.cos(pRad) * dist, Math.max(0.76, Math.sin(pRad) * dist + 0.42), Math.sin(rad) * Math.cos(pRad) * dist);
+    slot.camera.lookAt(0, 0.54, 0);
     if (slot.activeCar.beamGrp) slot.activeCar.beamGrp.visible = false;
     if (slot.activeCar.setFlame) slot.activeCar.setFlame(0);
     slot.renderer.render(slot.studioScene, slot.camera);
@@ -12883,7 +12883,7 @@ window.__GATE_SYNTHWAVE_SRC = "data:audio/mpeg;base64,SUQzBAAAAAABWVRYWFgAAAASAA
     const t = Math.max(0, Math.min(4.2, tSec || 0));
     // Right-hand North American highway lanes (player/S32 right lane -2.0, police pursuing left/offset)
     const zBase = 80 + t * 52;
-    const s32X = -2.05 + Math.sin(t * 2.0) * 0.25;
+    const s32X = -1.65 + Math.sin(t * 2.0) * 0.18;
     const s32Z = zBase + 8.5;
     slot.s32.root.position.set(s32X, 0, s32Z);
     slot.s32.root.rotation.y = Math.cos(t * 2.0) * 0.028;
@@ -12905,54 +12905,55 @@ window.__GATE_SYNTHWAVE_SRC = "data:audio/mpeg;base64,SUQzBAAAAAABWVRYWFgAAAASAA
     slot.s32.setFlame(Math.max(fl1, fl2));
 
     const copGap = t < 2.5 ? 7.6 - t * 0.55 : 6.2 + (t - 2.5) * 2.4;
-    const copX = -0.25 + Math.sin(t * 3.1) * 0.95;
+    const copX = 0.85 + Math.sin(t * 2.4) * 0.45;
     slot.cop.root.position.set(copX, 0, s32Z - copGap);
     slot.cop.root.rotation.y = Math.cos(t * 3.1) * 0.04;
     if (slot.cop.setSpin) slot.cop.setSpin(t * 92);
     if (slot.cop.setStrobe) slot.cop.setStrobe(t);
 
-    // 4 dynamic cinema shots ending in a DRAMATIC ZOOM-OUT reveal straight into BARNEYCORP!
+    // 4 balanced cinema shots keeping the bridge & both cars centered on portrait & landscape!
+    const midX = (s32X + copX) * 0.5;
     if (t < 1.40) {
-      // Shot 1: Low front-3/4 chase looking back at S32 + flashing Interceptor
+      // Shot 1: Low front-3/4 chase looking back at BOTH cars dead-centered
       const p = t / 1.40;
-      slot.camera.fov = isPort ? 72 : 46;
+      slot.camera.fov = isPort ? 64 : 46;
       slot.camera.position.set(
-        isPort ? (1.8 - p * 0.6) : (2.6 - p * 0.8),
-        isPort ? 2.2 : 1.45 + p * 0.12,
-        s32Z + (isPort ? 11.4 : 7.8)
+        isPort ? (-0.35 - p * 0.25) : (0.95 - p * 0.45),
+        isPort ? 2.15 : 1.52 + p * 0.10,
+        s32Z + (isPort ? 10.6 : 7.6)
       );
-      slot.camera.lookAt(s32X * 0.6, 0.82, s32Z - 4.0);
+      slot.camera.lookAt(midX * 0.85, 0.82, s32Z - 3.6);
     } else if (t < 2.55) {
-      // Shot 2: Dramatic side tracking pass showing both cars & strobe pools
+      // Shot 2: Balanced side-3/4 tracking pass showing both cars & strobe pools
       const p = (t - 1.40) / 1.15;
-      slot.camera.fov = isPort ? 74 : 44;
+      slot.camera.fov = isPort ? 68 : 44;
       slot.camera.position.set(
-        isPort ? (-5.5 + p * 0.4) : (-5.8 + p * 0.5),
-        isPort ? 3.1 : 1.65,
-        s32Z - 4.2 + p * 2.2
+        isPort ? (-4.8 + p * 0.35) : (-5.4 + p * 0.45),
+        isPort ? 2.65 : 1.65,
+        s32Z - 2.6 + p * 1.8
       );
-      slot.camera.lookAt(-1.0, 0.82, s32Z - 3.2);
+      slot.camera.lookAt(midX, 0.82, s32Z - 2.8);
     } else if (t < 3.15) {
-      // Shot 3: Tight rear hero shot dead-centered on Kurama S32 streaking toward the skyline
+      // Shot 3: Centered rear hero chase streaking straight down the bridge toward the city skyline
       const p = (t - 2.55) / 0.60;
-      slot.camera.fov = isPort ? 70 : 52;
+      slot.camera.fov = isPort ? 64 : 50;
       slot.camera.position.set(
-        s32X + Math.sin(p * 2.4) * 0.15,
-        isPort ? 2.55 : 1.50,
-        s32Z - (isPort ? 7.4 : 5.2)
+        -0.35 + Math.sin(p * 2.0) * 0.12,
+        isPort ? 2.25 : 1.50,
+        s32Z - (isPort ? 7.6 : 5.6)
       );
-      slot.camera.lookAt(s32X, 0.85, s32Z + 12.0);
+      slot.camera.lookAt(-0.42, 0.85, s32Z + 14.0);
     } else {
-      // Shot 4: DRAMATIC CINEMATIC ZOOM-OUT up into the night sky for the BARNEYCORP logo reveal!
+      // Shot 4: Centered cinematic zoom-out straight into the BARNEYCORP logo reveal!
       const p = Math.min(1, (t - 3.15) / 0.90);
       const ease = p * p * (3 - 2 * p);
-      slot.camera.fov = (isPort ? 70 : 52) + ease * 18;
+      slot.camera.fov = (isPort ? 64 : 50) + ease * 18;
       slot.camera.position.set(
-        s32X * (1 - ease * 0.8),
-        (isPort ? 2.55 : 1.50) + ease * 24.0,
-        s32Z - (isPort ? 7.4 : 5.2) - ease * 34.0
+        -0.35 * (1 - ease),
+        (isPort ? 2.25 : 1.50) + ease * 23.0,
+        s32Z - (isPort ? 7.6 : 5.6) - ease * 32.0
       );
-      slot.camera.lookAt(0, 0.85 + ease * 4.5, s32Z + 18.0 + ease * 25.0);
+      slot.camera.lookAt(0, 0.85 + ease * 4.5, s32Z + 22.0 + ease * 25.0);
     }
 
     slot.camera.updateProjectionMatrix();
@@ -17149,8 +17150,8 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
     root.add(bodyGroup);
     root.add(wheelGroup);
 
-    const dropY = v.height === "slammed" ? -0.045 : v.height === "lowered" ? -0.024 : 0;
-    bodyGroup.position.y = 0; // baked wheels in GLB stay seated flush at y=0
+    const dropY = v.height === "slammed" ? -0.055 : v.height === "lowered" ? -0.028 : 0;
+    bodyGroup.position.y = 0; // updated after wheel separation so tires stay flush at y=0!
 
     const src = cloneAndNormalizeScene(glbKey, def.length || 4.55);
     const desiredPaint = (v.paint && v.paint !== "stock" && C3D && C3D.PAINT_HEX[v.paint])
@@ -17504,6 +17505,16 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
       });
     })();
 
+    // Real Ride Height lowering: tires/wheels stay planted flush at y=0 while bodyGroup visibly drops!
+    if (dropY < 0) {
+      if (spinPivots.length >= 2) {
+        bodyGroup.position.y = dropY;
+      } else {
+        bodyGroup.position.y = v.height === "slammed" ? -0.042 : -0.022;
+      }
+      wheelGroup.position.y = 0;
+    }
+
     // Measure actual normalized GLB bounds for flush contact shadow & modular Body Shop aero parts
     const normBox = new THREE.Box3().setFromObject(src);
     const normSize = new THREE.Vector3();
@@ -17602,32 +17613,111 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
       };
     })();
 
-    const aeroMat = carbonMat;
+    const aeroMat = new THREE.MeshPhysicalMaterial({
+      color: 0x14171d, roughness: 0.35, metalness: 0.25, clearcoat: 0.62, clearcoatRoughness: 0.22
+    });
+
     const hasSplitter = (v.splitter && v.splitter !== "stock" && v.splitter !== "none") || v.kit === "aero";
     if (hasSplitter) {
-      const spGrp = new THREE.Group();
-      const spW = fit.frontHalfW * 2.0;
-      const blade = new THREE.Mesh(new THREE.BoxGeometry(spW, 0.022, 0.22), aeroMat);
-      blade.position.set(0, fit.frontLipY - 0.012, fit.frontZ - 0.04);
-      spGrp.add(blade);
-      [-1, 1].forEach((side) => {
-        const fin = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.072, 0.18), aeroMat);
-        fin.position.set(side * (fit.frontHalfW - 0.01), fit.frontLipY + 0.018, fit.frontZ - 0.06);
-        spGrp.add(fin);
+      // Sample actual lowest front bumper Z across 9 X-buckets so the lip curves smoothly with the nose!
+      const nBuckets = 9;
+      const sampleW = halfW * 0.88;
+      const bucketZ = new Array(nBuckets).fill(-99);
+      const btv = new THREE.Vector3();
+      src.updateMatrixWorld(true);
+      src.traverse((o) => {
+        if (!o.isMesh || !o.geometry || !o.geometry.attributes || !o.geometry.attributes.position) return;
+        const pos = o.geometry.attributes.position;
+        const mw = o.matrixWorld;
+        const step = Math.max(1, Math.floor(pos.count / 900));
+        for (let i = 0; i < pos.count; i += step) {
+          btv.fromBufferAttribute(pos, i).applyMatrix4(mw);
+          if (btv.z > fit.frontZ - carLen * 0.16 && btv.y >= 0.05 && btv.y <= 0.36 && Math.abs(btv.x) <= sampleW) {
+            const u = (btv.x + sampleW) / (2 * sampleW);
+            const bi = Math.max(0, Math.min(nBuckets - 1, Math.floor(u * nBuckets)));
+            if (btv.z > bucketZ[bi]) bucketZ[bi] = btv.z;
+          }
+        }
       });
-      bodyGroup.add(spGrp);
+      // Fallback smooth parabolic bumper profile if any bucket missed
+      const ptsF = [];
+      for (let bi = 0; bi < nBuckets; bi++) {
+        const frac = (bi / (nBuckets - 1)) * 2 - 1; // -1 .. +1
+        const x = frac * sampleW;
+        const falloff = fit.frontZ - (frac * frac) * 0.22;
+        const zRaw = bucketZ[bi] > fit.frontZ - 0.55 ? bucketZ[bi] : falloff;
+        ptsF.push(new THREE.Vector2(x, Math.min(fit.frontZ + 0.01, zRaw) + 0.038));
+      }
+      const lipShape = new THREE.Shape();
+      // Outer leading edge (follows bumper curve, projecting only 3.8 cm)
+      lipShape.moveTo(ptsF[0].x, ptsF[0].y - 0.018);
+      for (let i = 1; i < ptsF.length; i++) {
+        const xc = (ptsF[i - 1].x + ptsF[i].x) * 0.5;
+        const yc = (ptsF[i - 1].y + ptsF[i].y) * 0.5;
+        lipShape.quadraticCurveTo(ptsF[i - 1].x, ptsF[i - 1].y, xc, yc);
+      }
+      lipShape.lineTo(ptsF[nBuckets - 1].x, ptsF[nBuckets - 1].y - 0.018);
+      // Inner edge tucked well underneath bumper floorpan
+      for (let i = nBuckets - 1; i >= 0; i--) {
+        lipShape.lineTo(ptsF[i].x * 0.92, ptsF[i].y - 0.24);
+      }
+      lipShape.closePath();
+
+      const lipGeo = new THREE.ExtrudeGeometry(lipShape, {
+        depth: 0.018, bevelEnabled: true, bevelThickness: 0.005, bevelSize: 0.006, bevelSegments: 2
+      });
+      // Rotate from XY plane (depth Z) into XZ horizontal plane (extrude upward Y)
+      lipGeo.rotateX(Math.PI / 2);
+      const lipMesh = new THREE.Mesh(lipGeo, aeroMat);
+      lipMesh.position.y = fit.frontLipY + 0.006;
+      bodyGroup.add(lipMesh);
+
+      // Sleek tapered curved corner winglets tucked flush against outer bumper corners (zero floating boxes!)
+      [-1, 1].forEach((side) => {
+        const pEdge = side < 0 ? ptsF[0] : ptsF[nBuckets - 1];
+        const wg = new THREE.Shape();
+        wg.moveTo(0, 0);
+        wg.lineTo(0.15, 0);
+        wg.lineTo(0.11, 0.056);
+        wg.quadraticCurveTo(0.03, 0.045, 0, 0.012);
+        wg.closePath();
+        const wGeo = new THREE.ExtrudeGeometry(wg, { depth: 0.012, bevelEnabled: false });
+        wGeo.rotateY(Math.PI / 2);
+        const wMesh = new THREE.Mesh(wGeo, aeroMat);
+        wMesh.position.set(pEdge.x - (side > 0 ? 0.012 : 0), fit.frontLipY + 0.002, pEdge.y - 0.032);
+        bodyGroup.add(wMesh);
+      });
     }
 
     const hasSkirts = (v.skirts && v.skirts !== "stock" && v.skirts !== "none") || v.kit === "aero";
     if (hasSkirts) {
-      const skLen = Math.max(1.10, fit.skMaxZ - fit.skMinZ);
+      const skLen = Math.max(1.08, fit.skMaxZ - fit.skMinZ);
       const skMidZ = (fit.skMinZ + fit.skMaxZ) * 0.5;
       [-1, 1].forEach((side) => {
-        const sk = new THREE.Mesh(new THREE.BoxGeometry(0.078, 0.024, skLen), aeroMat);
-        sk.position.set(side * (fit.sillHalfW + 0.008), fit.sillY - 0.008, skMidZ);
+        // Slim tapered aero sill blade strictly between wheel arches
+        const sShape = new THREE.Shape();
+        const hl = skLen * 0.5;
+        sShape.moveTo(-hl, 0);
+        sShape.lineTo(hl, 0);
+        sShape.lineTo(hl - 0.06, 0.026);
+        sShape.lineTo(-hl + 0.04, 0.026);
+        sShape.closePath();
+        const sGeo = new THREE.ExtrudeGeometry(sShape, { depth: 0.062, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelSegments: 1 });
+        sGeo.rotateY(Math.PI / 2);
+        const sk = new THREE.Mesh(sGeo, aeroMat);
+        sk.position.set(side * (fit.sillHalfW - 0.018) - (side < 0 ? 0.044 : 0.0), fit.sillY - 0.010, skMidZ);
         bodyGroup.add(sk);
-        const flare = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.072, 0.14), aeroMat);
-        flare.position.set(side * (fit.sillHalfW + 0.036), fit.sillY + 0.024, fit.skMinZ + 0.09);
+        // Subtle rear aero fin flare tucked flush into sill end
+        const flShape = new THREE.Shape();
+        flShape.moveTo(0, 0);
+        flShape.lineTo(0.11, 0);
+        flShape.lineTo(0.08, 0.064);
+        flShape.quadraticCurveTo(0.02, 0.052, 0, 0.014);
+        flShape.closePath();
+        const flGeo = new THREE.ExtrudeGeometry(flShape, { depth: 0.012, bevelEnabled: false });
+        flGeo.rotateY(Math.PI / 2);
+        const flare = new THREE.Mesh(flGeo, aeroMat);
+        flare.position.set(side * (fit.sillHalfW + 0.012) - (side > 0 ? 0.012 : 0), fit.sillY + 0.006, fit.skMinZ + 0.02);
         bodyGroup.add(flare);
       });
     }
@@ -17635,16 +17725,23 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
     const hasDiffuser = (v.diffuser && v.diffuser !== "stock" && v.diffuser !== "none") || v.kit === "aero";
     if (hasDiffuser) {
       const dfGrp = new THREE.Group();
-      const dfW = fit.rearHalfW * 1.65;
-      const base = new THREE.Mesh(new THREE.BoxGeometry(dfW, 0.036, 0.19), aeroMat);
-      base.position.set(0, fit.rearLipY + 0.006, fit.rearZ + 0.08);
-      dfGrp.add(base);
+      const dfW = fit.rearHalfW * 1.48;
+      // Tucked sleek under-bumper diffuser tray (zero protruding brick!)
+      const tray = new THREE.Mesh(new THREE.BoxGeometry(dfW, 0.024, 0.16), aeroMat);
+      tray.position.set(0, fit.rearLipY + 0.010, fit.rearZ + 0.13);
+      tray.rotation.x = 0.08;
+      dfGrp.add(tray);
+      // 4 sleek angled trapezoidal strake fins
+      const fShape = new THREE.Shape();
+      fShape.moveTo(0, 0); fShape.lineTo(0.17, 0); fShape.lineTo(0.15, 0.056); fShape.lineTo(0.01, 0.024); fShape.closePath();
+      const fGeo = new THREE.ExtrudeGeometry(fShape, { depth: 0.012, bevelEnabled: false });
+      fGeo.rotateY(Math.PI / 2);
       const strakeCount = 4;
       for (let i = 0; i < strakeCount; i++) {
         const frac = (i / (strakeCount - 1)) - 0.5;
-        const strake = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.092, 0.21), aeroMat);
-        strake.position.set(frac * (dfW * 0.78), fit.rearLipY + 0.018, fit.rearZ + 0.06);
-        dfGrp.add(strake);
+        const fin = new THREE.Mesh(fGeo, aeroMat);
+        fin.position.set(frac * (dfW * 0.72) - 0.006, fit.rearLipY - 0.004, fit.rearZ + 0.19);
+        dfGrp.add(fin);
       }
       bodyGroup.add(dfGrp);
     }
@@ -17654,55 +17751,56 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
       const wGrp = new THREE.Group();
       const isGT = (wingVal === "gt" || wingVal === "carbon" || wingVal === "big");
       if (isHatch) {
-        const ry = fit.roofTopY - 0.015;
+        const ry = fit.roofTopY - 0.018;
         const rz = fit.roofRearZ;
-        const span = isGT ? fit.roofHalfW * 2.12 : fit.roofHalfW * 1.94;
-        if (wingVal === "ducktail" || wingVal === "lip") {
-          const ext = new THREE.Mesh(new THREE.BoxGeometry(span, 0.036, 0.19), aeroMat);
-          ext.position.set(0, ry + 0.022, rz - 0.06);
-          ext.rotation.x = -0.22;
+        const span = isGT ? fit.roofHalfW * 2.02 : fit.roofHalfW * 1.88;
+        if (wingVal === "ducktail" || wingVal === "lip" || !isGT) {
+          // Low-profile OEM-style hatch roof-edge extension spoiler flush to roofline
+          const ext = new THREE.Mesh(new THREE.BoxGeometry(span, 0.028, 0.17), aeroMat);
+          ext.position.set(0, ry + 0.016, rz - 0.05);
+          ext.rotation.x = -0.18;
           wGrp.add(ext);
         } else {
           [-1, 1].forEach((side) => {
-            const br = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.11, 0.11), aeroMat);
-            br.position.set(side * (fit.roofHalfW * 0.62), ry + 0.045, rz - 0.02);
+            const br = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.088, 0.10), aeroMat);
+            br.position.set(side * (fit.roofHalfW * 0.58), ry + 0.036, rz - 0.01);
             wGrp.add(br);
           });
-          const foil = new THREE.Mesh(new THREE.BoxGeometry(span, 0.026, isGT ? 0.21 : 0.16), aeroMat);
-          foil.position.set(0, ry + 0.095, rz - 0.06);
-          foil.rotation.x = 0.14;
+          const foil = new THREE.Mesh(new THREE.BoxGeometry(span, 0.022, 0.18), aeroMat);
+          foil.position.set(0, ry + 0.074, rz - 0.05);
+          foil.rotation.x = 0.12;
           wGrp.add(foil);
           [-1, 1].forEach((side) => {
-            const ep = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.088, isGT ? 0.24 : 0.19), aeroMat);
-            ep.position.set(side * (span * 0.5), ry + 0.095, rz - 0.06);
+            const ep = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.074, 0.21), aeroMat);
+            ep.position.set(side * (span * 0.5), ry + 0.074, rz - 0.05);
             wGrp.add(ep);
           });
         }
       } else {
-        const seatY = fit.deckY - 0.025;
+        const seatY = fit.deckY - 0.030;
         const rz = fit.deckZ;
-        const maxSpan = glbKey === "kronos_992r" ? halfW * 1.76 : halfW * 1.88;
+        const maxSpan = glbKey === "kronos_992r" ? halfW * 1.72 : halfW * 1.82;
         if (wingVal === "ducktail" || wingVal === "lip") {
-          const duck = new THREE.Mesh(new THREE.BoxGeometry(fit.deckHalfW * 1.92, 0.058, 0.18), aeroMat);
-          duck.position.set(0, fit.deckY + 0.020, rz - 0.04);
-          duck.rotation.x = -0.36;
+          const duck = new THREE.Mesh(new THREE.BoxGeometry(fit.deckHalfW * 1.86, 0.048, 0.16), aeroMat);
+          duck.position.set(0, fit.deckY + 0.016, rz - 0.03);
+          duck.rotation.x = -0.34;
           wGrp.add(duck);
         } else {
-          const pylonH = isGT ? (glbKey === "kronos_992r" ? 0.22 : 0.24) : 0.14;
-          const wSpan = isGT ? maxSpan : (maxSpan * 0.88);
-          const pOffX = Math.min(fit.deckHalfW * 0.62, halfW * 0.44);
+          const pylonH = isGT ? (glbKey === "kronos_992r" ? 0.21 : 0.23) : 0.13;
+          const wSpan = isGT ? maxSpan : (maxSpan * 0.86);
+          const pOffX = Math.min(fit.deckHalfW * 0.60, halfW * 0.42);
           [-1, 1].forEach((side) => {
-            const pylon = new THREE.Mesh(new THREE.BoxGeometry(0.024, pylonH + 0.03, 0.12), aeroMat);
+            const pylon = new THREE.Mesh(new THREE.BoxGeometry(0.022, pylonH + 0.03, 0.11), aeroMat);
             pylon.position.set(side * pOffX, seatY + (pylonH + 0.03) * 0.5, rz);
             wGrp.add(pylon);
           });
-          const airfoil = new THREE.Mesh(new THREE.BoxGeometry(wSpan, 0.026, isGT ? 0.22 : 0.16), aeroMat);
-          airfoil.position.set(0, seatY + pylonH + 0.025, rz - 0.03);
+          const airfoil = new THREE.Mesh(new THREE.BoxGeometry(wSpan, 0.024, isGT ? 0.20 : 0.15), aeroMat);
+          airfoil.position.set(0, seatY + pylonH + 0.024, rz - 0.03);
           airfoil.rotation.x = 0.11;
           wGrp.add(airfoil);
           [-1, 1].forEach((side) => {
-            const ep = new THREE.Mesh(new THREE.BoxGeometry(0.018, isGT ? 0.115 : 0.082, isGT ? 0.25 : 0.19), aeroMat);
-            ep.position.set(side * (wSpan * 0.5), seatY + pylonH + 0.025, rz - 0.03);
+            const ep = new THREE.Mesh(new THREE.BoxGeometry(0.015, isGT ? 0.105 : 0.075, isGT ? 0.23 : 0.18), aeroMat);
+            ep.position.set(side * (wSpan * 0.5), seatY + pylonH + 0.024, rz - 0.03);
             wGrp.add(ep);
           });
         }
@@ -17746,14 +17844,45 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
       flameCones.push(fc);
     });
 
-    // Underglow
+    // Underglow: high-res 512x512 feathered radial neon perimeter halo + chassis bounce light (zero hard square!)
     if (v.underglow && v.underglow !== "off") {
-      const ugColors = { white: 0xf8fafc, blue: 0x3b82f6, emerald: 0x10b981, amber: 0xf59e0b, crimson: 0xef4444 };
-      const uc = ugColors[v.underglow] || 0x38bdf8;
-      const ugMat = new THREE.MeshBasicMaterial({ color: uc, transparent: true, opacity: 0.34, blending: THREE.AdditiveBlending, depthWrite: false });
-      const ugPlane = new THREE.Mesh(new THREE.PlaneGeometry(2.1, (def.length || 4.55) * 0.96), ugMat);
-      ugPlane.rotation.x = -Math.PI / 2; ugPlane.position.y = 0.015;
+      const ugHexMap = { white: "#e0f2fe", blue: "#2979ff", emerald: "#00e676", amber: "#ff9100", crimson: "#ff1744" };
+      const ugHexInt = { white: 0xe0f2fe, blue: 0x2979ff, emerald: 0x00e676, amber: 0xff9100, crimson: 0xff1744 };
+      const ucHex = ugHexMap[v.underglow] || "#2979ff";
+      const ucInt = ugHexInt[v.underglow] || 0x2979ff;
+      const cv = document.createElement("canvas");
+      cv.width = 512; cv.height = 512;
+      const gx = cv.getContext("2d");
+      gx.clearRect(0, 0, 512, 512);
+      // Soft elliptical outer halo concentrated around the car footprint perimeter, fading smoothly to alpha=0
+      const rg = gx.createRadialGradient(256, 256, 54, 256, 256, 248);
+      rg.addColorStop(0.00, "rgba(0,0,0,0)");
+      rg.addColorStop(0.32, ucHex + "55");
+      rg.addColorStop(0.50, ucHex + "dd");
+      rg.addColorStop(0.68, ucHex + "66");
+      rg.addColorStop(0.86, ucHex + "1e");
+      rg.addColorStop(1.00, "rgba(0,0,0,0)");
+      gx.fillStyle = rg;
+      gx.beginPath();
+      gx.ellipse(256, 256, 192, 244, 0, 0, Math.PI * 2);
+      gx.fill();
+      const ugTex = new THREE.CanvasTexture(cv);
+      if (THREE.SRGBColorSpace) ugTex.colorSpace = THREE.SRGBColorSpace;
+      else if (THREE.sRGBEncoding) ugTex.encoding = THREE.sRGBEncoding;
+      const ugMat = new THREE.MeshBasicMaterial({
+        map: ugTex, transparent: true, opacity: 0.92,
+        blending: THREE.AdditiveBlending, depthWrite: false
+      });
+      const ugPlane = new THREE.Mesh(
+        new THREE.PlaneGeometry(halfW * 3.15, carLen * 1.38),
+        ugMat
+      );
+      ugPlane.rotation.x = -Math.PI / 2;
+      ugPlane.position.y = 0.008;
       root.add(ugPlane);
+      const ugLight = new THREE.PointLight(ucInt, 1.4, 3.6, 1.8);
+      ugLight.position.set(0, 0.14, 0);
+      root.add(ugLight);
     }
 
     // Animated police strobes if applicable
@@ -17841,7 +17970,7 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
           _thumbScene.add(new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 0.95));
           const k1 = new THREE.DirectionalLight(0xffffff, 1.9); k1.position.set(5, 8, 6); _thumbScene.add(k1);
           const k2 = new THREE.DirectionalLight(0x38bdf8, 1.0); k2.position.set(-6, 4, -5); _thumbScene.add(k2);
-          _thumbCam = new THREE.PerspectiveCamera(34, W / H, 0.1, 40);
+          _thumbCam = new THREE.PerspectiveCamera(32, W / H, 0.1, 40);
         }
         if (_thumbCanvas.width !== W || _thumbCanvas.height !== H) {
           _thumbCanvas.width = W; _thumbCanvas.height = H;
@@ -17852,8 +17981,8 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
         const car = C3D.build3DCar(carId, vis || {});
         _thumbScene.add(car.root);
         _thumbScene.__car = car.root;
-        _thumbCam.position.set(3.9, 1.38, 4.15);
-        _thumbCam.lookAt(0, 0.56, 0);
+        _thumbCam.position.set(3.05, 1.02, 3.28);
+        _thumbCam.lookAt(0, 0.52, 0);
         _thumbRenderer.render(_thumbScene, _thumbCam);
         const url = _thumbCanvas.toDataURL("image/png");
         _thumbCache[key] = url;
