@@ -2161,7 +2161,8 @@
     text-align: center;
   }
   .spec-card .sk { font-size: 8.5px; font-weight: 800; color: #94a3b8; letter-spacing: 0.8px; text-transform: uppercase; }
-  .spec-card .sv { font-size: 14px; font-weight: 900; color: #f8fafc; font-variant-numeric: tabular-nums; margin-top: 2px; }
+  .spec-card .sv { font-size: 13.5px; font-weight: 900; color: #f8fafc; font-variant-numeric: tabular-nums; margin-top: 2px; white-space: nowrap; }
+@media (max-width: 420px) { .spec-card { padding: 7px 6px !important; } .spec-card .sv { font-size: 12px !important; } }
   .spec-card .sv.green { color: #34d399; }
   .spec-card .sv.blue { color: #60a5fa; }
 
@@ -11992,14 +11993,18 @@ window.__POLY_HAVEN_URLS = window.__POLY_HAVEN_URLS || {
       if (_texCache.beam) return _texCache.beam;
       const c = document.createElement("canvas"); c.width = 128; c.height = 256;
       const cx = c.getContext("2d");
-      const g = cx.createLinearGradient(0, 256, 0, 0);
-      g.addColorStop(0, "rgba(220,240,255,0.40)"); g.addColorStop(0.55, "rgba(200,228,255,0.11)"); g.addColorStop(1, "rgba(180,215,255,0)");
-      cx.fillStyle = g; cx.beginPath(); cx.moveTo(48, 256); cx.lineTo(80, 256); cx.lineTo(126, 0); cx.lineTo(2, 0); cx.closePath(); cx.fill();
+      cx.clearRect(0, 0, 128, 256);
+      const rg = cx.createRadialGradient(64, 212, 6, 64, 152, 118);
+      rg.addColorStop(0, "rgba(215,235,255,0.42)");
+      rg.addColorStop(0.45, "rgba(175,212,255,0.14)");
+      rg.addColorStop(1, "rgba(160,200,255,0)");
+      cx.fillStyle = rg;
+      cx.fillRect(0, 0, 128, 256);
       _texCache.beam = new THREE.CanvasTexture(c); return _texCache.beam;
     })();
-    [-0.56, 0.56].forEach(bx => {
-      const bm = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 16), new THREE.MeshBasicMaterial({ map: beamTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
-      bm.rotation.x = -Math.PI / 2; bm.rotation.z = Math.PI; bm.position.set(bx, 0.025, def.noseZ + 7.8); beamGrp.add(bm);
+    [-0.52, 0.52].forEach(bx => {
+      const bm = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 13.5), new THREE.MeshBasicMaterial({ map: beamTex, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false }));
+      bm.rotation.x = -Math.PI / 2; bm.rotation.z = Math.PI; bm.position.set(bx, 0.022, def.noseZ + 6.4); beamGrp.add(bm);
     });
     beamGrp.visible = false; root.add(beamGrp);
 
@@ -12023,17 +12028,16 @@ window.__POLY_HAVEN_URLS = window.__POLY_HAVEN_URLS || {
     if (global.__PBR) global.__PBR.applyEnvToScene(renderer, scene, 'studio'); else scene.environment = buildPMREMEnv(renderer, true);
     scene.fog = new THREE.FogExp2(0x05070d, 0.048);
     scene.add(new THREE.HemisphereLight(0xdbeafe, 0x0f172a, 0.55));
-    const key = new THREE.DirectionalLight(0xffffff, 1.35); key.position.set(5, 9, 6); key.castShadow = false; key.shadow.bias = -0.0005; key.shadow.normalBias = 0.035; scene.add(key);
-    const rim = new THREE.DirectionalLight(0x60a5fa, 0.90); rim.position.set(-6, 4.5, -5); scene.add(rim);
-    const warmFill = new THREE.DirectionalLight(0xffedd5, 0.35); warmFill.position.set(5, 3, -6); scene.add(warmFill);
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(48, 48), new THREE.MeshPhysicalMaterial({ color: 0x0b0f17, roughness: 0.46, metalness: 0.22, clearcoat: 0.35, clearcoatRoughness: 0.38 }));
+    const key = new THREE.DirectionalLight(0xf8faff, 0.95); key.position.set(5, 9, 6); key.castShadow = false; key.shadow.bias = -0.0005; key.shadow.normalBias = 0.035; scene.add(key);
+    const rim = new THREE.DirectionalLight(0x60a5fa, 0.78); rim.position.set(-6, 4.5, -5); scene.add(rim);
+    const coolFill = new THREE.DirectionalLight(0xe2ecff, 0.28); coolFill.position.set(5, 3, -6); scene.add(coolFill);
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(48, 48), new THREE.MeshPhysicalMaterial({ color: 0x0b0f17, roughness: 0.48, metalness: 0.18, clearcoat: 0.28, clearcoatRoughness: 0.42 }));
     floor.rotation.x = -Math.PI / 2; floor.receiveShadow = false; scene.add(floor);
     const ringOuter = new THREE.Mesh(new THREE.RingGeometry(2.74, 2.80, 72), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.55, side: THREE.DoubleSide }));
     ringOuter.rotation.x = -Math.PI / 2; ringOuter.position.y = 0.005; scene.add(ringOuter);
-    const ringInner = new THREE.Mesh(new THREE.CircleGeometry(2.74, 72), new THREE.MeshPhysicalMaterial({ color: 0x080c14, roughness: 0.26, metalness: 0.38, clearcoat: 0.65, clearcoatRoughness: 0.24 }));
+    const ringInner = new THREE.Mesh(new THREE.CircleGeometry(2.74, 72), new THREE.MeshPhysicalMaterial({ color: 0x080c14, roughness: 0.30, metalness: 0.32, clearcoat: 0.52, clearcoatRoughness: 0.28 }));
     ringInner.rotation.x = -Math.PI / 2; ringInner.position.y = 0.002; scene.add(ringInner);
-    const ledMat = new THREE.MeshBasicMaterial({ color: 0xeff6ff });
-    [-3.6, -1.2, 1.2, 3.6].forEach(lx => { const bar = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.04, 11.5), ledMat); bar.position.set(lx, 4.3, 0); scene.add(bar); });
+    // Overhead LED bars removed so high-angle 360° mobile orbits never clip through ceiling geometry
     const colMat = new THREE.MeshStandardMaterial({ color: 0x0e131d, roughness: 0.78, metalness: 0.2 });
     for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; const col = new THREE.Mesh(new THREE.BoxGeometry(0.55, 6.2, 0.55), colMat); col.position.set(Math.cos(a) * 11.5, 3.1, Math.sin(a) * 11.5); scene.add(col); }
     return scene;
@@ -12501,17 +12505,17 @@ window.__GATE_SYNTHWAVE_SRC = "data:audio/mpeg;base64,SUQzBAAAAAABWVRYWFgAAAASAA
 
   function buildProceduralFallbackRoad(scene) {
     const fallbackGroup = new THREE.Group();
-    const asphMat = new THREE.MeshPhysicalMaterial(Object.assign({ color: 0xaab4c4, roughness: 0.50, metalness: 0.25, clearcoat: 0.46, clearcoatRoughness: 0.22 }, global.__PBR ? global.__PBR.getAsphaltMaps(3, 240) : {}));
+    const asphMat = new THREE.MeshPhysicalMaterial(Object.assign({ color: 0x1a202c, roughness: 0.72, metalness: 0.08, clearcoat: 0.14, clearcoatRoughness: 0.55, envMapIntensity: 0.22 }, global.__PBR ? global.__PBR.getAsphaltMaps(3, 240) : {}));
     const road = new THREE.Mesh(new THREE.PlaneGeometry(12.2, 2200), asphMat);
     road.rotation.x = -Math.PI / 2; road.position.set(0, 0, 900); fallbackGroup.add(road);
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 2600), new THREE.MeshStandardMaterial({ color: 0x050811, roughness: 0.96 }));
     ground.rotation.x = -Math.PI / 2; ground.position.set(0, -0.05, 900); fallbackGroup.add(ground);
-    const barMat = new THREE.MeshStandardMaterial({ color: 0x263143, roughness: 0.78 });
+    const barMat = new THREE.MeshStandardMaterial({ color: 0x1e2636, roughness: 0.85, metalness: 0.12 });
     [-6.4, 6.4].forEach(bx => {
       const b = new THREE.Mesh(new THREE.BoxGeometry(0.55, 1.05, 2200), barMat);
       b.position.set(bx, 0.52, 900); fallbackGroup.add(b);
     });
-    const dashMat = new THREE.MeshBasicMaterial({ color: 0xcbd5e1 });
+    const dashMat = new THREE.MeshBasicMaterial({ color: 0x94a3b8 });
     for (let z = -40; z < 1600; z += 10) {
       const d = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 4.2), dashMat);
       d.rotation.x = -Math.PI / 2; d.position.set(0, 0.015, z); fallbackGroup.add(d);
@@ -12567,28 +12571,26 @@ window.__GATE_SYNTHWAVE_SRC = "data:audio/mpeg;base64,SUQzBAAAAAABWVRYWFgAAAASAA
     canvasEl.addEventListener("webglcontextlost", (e) => { e.preventDefault(); }, false);
     canvasEl.addEventListener("webglcontextrestored", () => { _slot = null; }, false);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.02;
+    renderer.toneMappingExposure = 0.98;
     if (THREE.sRGBEncoding) renderer.outputEncoding = THREE.sRGBEncoding;
 
     const scene = new THREE.Scene();
     scene.background = makeNightSky();
-    scene.fog = new THREE.FogExp2(0x070d1d, 0.0016);
+    scene.fog = new THREE.FogExp2(0x060b18, 0.0018);
 
-    scene.add(new THREE.HemisphereLight(0x93c5fd, 0x0f172a, 0.72));
-    const key = new THREE.DirectionalLight(0xffdfc2, 1.35); key.position.set(18, 38, 60); scene.add(key);
-    const rim = new THREE.DirectionalLight(0x38bdf8, 0.95); rim.position.set(-22, 16, -24); scene.add(rim);
+    scene.add(new THREE.HemisphereLight(0x88b4f8, 0x0b1020, 0.55));
+    const key = new THREE.DirectionalLight(0xdce8ff, 0.85); key.position.set(18, 38, 60); scene.add(key);
+    const rim = new THREE.DirectionalLight(0x38bdf8, 0.85); rim.position.set(-22, 16, -24); scene.add(rim);
 
-    // Subtle procedural night reflections
-    if (global.__PBR) {
-      global.__PBR.applyEnvToScene(renderer, scene, 'bc_intro');
-    } else if (THREE.PMREMGenerator) {
+    // Cool midnight procedural PMREM reflections (avoids golden-yellow shanghai wash on night road)
+    if (THREE.PMREMGenerator) {
       const pm = new THREE.PMREMGenerator(renderer);
-      const envSc = new THREE.Scene(); envSc.background = new THREE.Color(0x070d1d);
-      const bar1 = new THREE.Mesh(new THREE.BoxGeometry(20, 0.6, 2), new THREE.MeshBasicMaterial({ color: 0xe2e8f0 }));
+      const envSc = new THREE.Scene(); envSc.background = new THREE.Color(0x050914);
+      const bar1 = new THREE.Mesh(new THREE.BoxGeometry(20, 0.5, 1.8), new THREE.MeshBasicMaterial({ color: 0xcbd5e1 }));
       bar1.position.set(0, 10, 4); envSc.add(bar1);
-      const bar2 = new THREE.Mesh(new THREE.BoxGeometry(20, 0.6, 2), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+      const bar2 = new THREE.Mesh(new THREE.BoxGeometry(20, 0.5, 1.8), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
       bar2.position.set(-8, 5, -6); envSc.add(bar2);
-      const bar3 = new THREE.Mesh(new THREE.BoxGeometry(20, 0.6, 2), new THREE.MeshBasicMaterial({ color: 0xff5a36 }));
+      const bar3 = new THREE.Mesh(new THREE.BoxGeometry(20, 0.5, 1.8), new THREE.MeshBasicMaterial({ color: 0x818cf8 }));
       bar3.position.set(8, 4, -6); envSc.add(bar3);
       scene.environment = pm.fromScene(envSc, 0.04).texture;
       pm.dispose();
@@ -16932,21 +16934,22 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
 
     const paintOverrideMat = desiredPaint ? new THREE.MeshPhysicalMaterial({
       color: new THREE.Color(desiredPaint),
-      metalness: glbKey === "police_interceptor" ? 0.45 : 0.38,
-      roughness: 0.20,
-      clearcoat: 1.0,
-      clearcoatRoughness: 0.06,
+      metalness: glbKey === "police_interceptor" ? 0.36 : 0.22,
+      roughness: 0.26,
+      clearcoat: 0.92,
+      clearcoatRoughness: 0.10,
+      envMapIntensity: 0.55,
       side: THREE.FrontSide
     }) : null;
 
     const whiteDoorMat = new THREE.MeshPhysicalMaterial({
-      color: 0xf1f5f9, metalness: 0.12, roughness: 0.20, clearcoat: 1.0, clearcoatRoughness: 0.07
+      color: 0xf1f5f9, metalness: 0.12, roughness: 0.22, clearcoat: 0.90, clearcoatRoughness: 0.10, envMapIntensity: 0.55
     });
 
     const glassOverrideMat = new THREE.MeshPhysicalMaterial({
-      color: tintCol, metalness: 0.15, roughness: 0.08, transparent: true, opacity: tintOp,
-      depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
-      clearcoat: 1.0, clearcoatRoughness: 0.06
+      color: tintCol, metalness: 0.10, roughness: 0.12, transparent: true, opacity: tintOp,
+      depthWrite: false, side: THREE.FrontSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
+      clearcoat: 0.85, clearcoatRoughness: 0.08, envMapIntensity: 0.45
     });
 
     const carbonMat = new THREE.MeshPhysicalMaterial({
@@ -16980,9 +16983,11 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
             pm.roughness = Math.min(typeof pm.roughness === "number" ? pm.roughness : 0.28, 0.28);
             pm.clearcoat = Math.max(pm.clearcoat || 0, 0.90);
             pm.clearcoatRoughness = Math.min(typeof pm.clearcoatRoughness === "number" ? pm.clearcoatRoughness : 0.09, 0.09);
-            if (glbKey === "kronos_992r" || (glbKey === "kaze_type_s" && pm.metalness > 0.85)) {
-              pm.metalness = 0.22;
+            if (glbKey === "kronos_992r" || ((glbKey === "kaze_type_s" || glbKey === "kurama_s32") && pm.metalness > 0.85)) {
+              pm.metalness = glbKey === "kurama_s32" ? 0.28 : 0.22;
             }
+            if (typeof pm.envMapIntensity === "number") pm.envMapIntensity = Math.min(pm.envMapIntensity, 0.60);
+            else pm.envMapIntensity = 0.55;
           }
           return pm;
         }
@@ -16992,13 +16997,14 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
         if ((glbKey === "valor_gt" && /glassredmtl/i.test(matName)) || (glbKey === "kronos_992r" && /^red_glass$/i.test(matName))) {
           return new THREE.MeshPhysicalMaterial({
             color: 0xdc2626, emissive: 0x7f1d1d, emissiveIntensity: 0.65,
-            roughness: 0.12, metalness: 0.1, transparent: true, opacity: 0.86,
-            clearcoat: 1.0, clearcoatRoughness: 0.05
+            roughness: 0.14, metalness: 0.1, transparent: true, opacity: 0.88,
+            clearcoat: 0.90, clearcoatRoughness: 0.08, side: THREE.FrontSide
           });
         }
 
         // 2. SAFE window tint (never hits red_glass, orange_glass, headlights, taillights)
         if (glassOverrideMat && WINDOW_INCLUDE_RE.test(matName) && !WINDOW_EXCLUDE_RE.test(matName)) {
+          obj.renderOrder = 3;
           return glassOverrideMat;
         }
 
@@ -17155,20 +17161,21 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
     // Headlight ground beams (for night strip & chase intro)
     const beamGrp = new THREE.Group();
     const beamCanvas = document.createElement("canvas");
-    beamCanvas.width = 64; beamCanvas.height = 128;
+    beamCanvas.width = 128; beamCanvas.height = 256;
     const bx = beamCanvas.getContext("2d");
-    const bg = bx.createLinearGradient(0, 0, 0, 128);
-    bg.addColorStop(0, "rgba(226,240,255,0.48)");
-    bg.addColorStop(0.45, "rgba(186,214,255,0.16)");
+    bx.clearRect(0, 0, 128, 256);
+    const bg = bx.createRadialGradient(64, 212, 6, 64, 152, 118);
+    bg.addColorStop(0, "rgba(218,236,255,0.44)");
+    bg.addColorStop(0.45, "rgba(178,214,255,0.15)");
     bg.addColorStop(1, "rgba(0,0,0,0)");
     bx.fillStyle = bg;
-    bx.beginPath(); bx.moveTo(22, 0); bx.lineTo(42, 0); bx.lineTo(64, 128); bx.lineTo(0, 128); bx.closePath(); bx.fill();
+    bx.fillRect(0, 0, 128, 256);
     const beamTex = new THREE.CanvasTexture(beamCanvas);
-    const beamMat = new THREE.MeshBasicMaterial({ map: beamTex, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
-    [-0.64, 0.64].forEach((ox) => {
-      const bm = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 16.5), beamMat);
+    const beamMat = new THREE.MeshBasicMaterial({ map: beamTex, transparent: true, opacity: 0.20, blending: THREE.AdditiveBlending, depthWrite: false });
+    [-0.56, 0.56].forEach((ox) => {
+      const bm = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 13.5), beamMat);
       bm.rotation.x = -Math.PI / 2; bm.rotation.z = Math.PI;
-      bm.position.set(ox, 0.025, 10.2);
+      bm.position.set(ox, 0.022, halfL + 6.4);
       beamGrp.add(bm);
     });
     beamGrp.visible = false;
