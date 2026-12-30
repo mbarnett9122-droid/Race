@@ -17581,7 +17581,7 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
       let rearLipY = 99, rearHalfW = 0;
       let sillY = 99, sillHalfW = 0;
       let deckY = -99, deckZ = minZ + carLen * 0.11, deckHalfW = 0;
-      let roofRearZ = 99, roofTopY = -99, roofHalfW = 0;
+      let roofRearZ = 99, roofTopY = -99, roofHalfW = 0, roofUprightY = -99;
       const tv = new THREE.Vector3();
       src.updateMatrixWorld(true);
       src.traverse((o) => {
@@ -17608,10 +17608,12 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
             if (tv.y > deckY) { deckY = tv.y; deckZ = tv.z; }
             if (ax > deckHalfW) deckHalfW = ax;
           }
-          if (isHatch && tv.z < 0 && tv.z >= minZ + carLen * 0.05 && ax <= halfW * 0.62 && tv.y >= carH * 0.82) {
-            if (tv.z < roofRearZ) { roofRearZ = tv.z; roofTopY = tv.y; }
-            else if (Math.abs(tv.z - roofRearZ) < 0.08 && tv.y > roofTopY) roofTopY = tv.y;
-            if (ax > roofHalfW) roofHalfW = ax;
+          if (isHatch && tv.z < 0 && tv.z >= minZ + carLen * 0.05) {
+            if (ax <= halfW * 0.62 && tv.y >= carH * 0.82 && ax > roofHalfW) roofHalfW = ax;
+            if (ax <= halfW * 0.42 && tv.y >= carH * 0.88) {
+              if (tv.z < roofRearZ) { roofRearZ = tv.z; roofTopY = tv.y; }
+              else if (Math.abs(tv.z - roofRearZ) < 0.08 && tv.y > roofTopY) roofTopY = tv.y;
+            }
           }
         }
       });
@@ -17628,8 +17630,27 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
         deckY: deckY > 0.45 ? deckY : (def.tailY || carH * 0.64),
         deckZ: deckY > 0.45 ? Math.max(minZ + 0.16, Math.min(minZ + 0.65, deckZ)) : (minZ + 0.30),
         deckHalfW: deckHalfW > 0.35 ? deckHalfW : halfW * 0.72,
-        roofRearZ: roofRearZ < 10 ? Math.max(minZ + 0.22, Math.min(minZ + 0.68, roofRearZ)) : (minZ + 0.34),
+        roofRearZ: roofRearZ < 10 ? Math.max(minZ + 0.22, Math.min(minZ + 0.96, roofRearZ)) : (minZ + 0.34),
         roofTopY: roofTopY > 0.90 ? roofTopY : (def.roofY || carH * 0.96),
+        roofUprightY: (function() {
+          if (!isHatch || roofRearZ >= 10) return roofTopY > 0.90 ? roofTopY : (def.roofY || carH * 0.96);
+          const uMinX = halfW * 0.22, uMaxX = halfW * 0.44;
+          const uZMin = roofRearZ - 0.02, uZMax = roofRearZ + 0.14;
+          let uy = -99;
+          const uv = new THREE.Vector3();
+          src.traverse((o) => {
+            if (!o.visible || !o.isMesh || !o.geometry || !o.geometry.attributes || !o.geometry.attributes.position) return;
+            const pos = o.geometry.attributes.position;
+            const step = Math.max(1, Math.floor(pos.count / 900));
+            const mw = o.matrixWorld;
+            for (let i = 0; i < pos.count; i += step) {
+              uv.fromBufferAttribute(pos, i).applyMatrix4(mw);
+              const uax = Math.abs(uv.x);
+              if (uax >= uMinX && uax <= uMaxX && uv.z >= uZMin && uv.z <= uZMax && uv.y >= carH * 0.78 && uv.y > uy) uy = uv.y;
+            }
+          });
+          return uy > 0.85 ? uy : (roofTopY > 0.90 ? roofTopY : (def.roofY || carH * 0.96));
+        })(),
         roofHalfW: roofHalfW > 0.35 ? roofHalfW : halfW * 0.66
       };
     })());
@@ -17772,33 +17793,37 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
       const wGrp = new THREE.Group();
       const isGT = (wingVal === "gt" || wingVal === "carbon" || wingVal === "big");
       if (isHatch) {
-        const ry = fit.roofTopY - 0.018;
+        const ry = fit.roofTopY;
         const rz = fit.roofRearZ;
         const span = isGT ? fit.roofHalfW * 2.02 : fit.roofHalfW * 1.88;
         if (wingVal === "ducktail" || wingVal === "lip" || !isGT) {
-          // Low-profile OEM-style hatch roof-edge extension spoiler flush to roofline
-          const ext = new THREE.Mesh(new THREE.BoxGeometry(span, 0.028, 0.17), aeroMat);
-          ext.position.set(0, ry + 0.016, rz - 0.05);
-          ext.rotation.x = -0.18;
+          // Low-profile OEM-style hatch roof-edge extension spoiler anchored flush onto the solid roof lip
+          const ext = new THREE.Mesh(new THREE.BoxGeometry(span, 0.034, 0.19), aeroMat);
+          ext.position.set(0, ry - 0.002, rz + 0.035);
+          ext.rotation.x = -0.16;
           wGrp.add(ext);
         } else {
+          const baseY = Math.min(ry, fit.roofUprightY || ry) - 0.055;
+          const foilY = ry + 0.072;
+          const brH = Math.max(0.09, foilY - baseY);
+          const pOffX = fit.roofHalfW * 0.56;
           [-1, 1].forEach((side) => {
-            const br = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.088, 0.10), aeroMat);
-            br.position.set(side * (fit.roofHalfW * 0.58), ry + 0.036, rz - 0.01);
+            const br = new THREE.Mesh(new THREE.BoxGeometry(0.024, brH, 0.11), aeroMat);
+            br.position.set(side * pOffX, (foilY + baseY) * 0.5, rz + 0.030);
             wGrp.add(br);
           });
           const foil = new THREE.Mesh(new THREE.BoxGeometry(span, 0.022, 0.18), aeroMat);
-          foil.position.set(0, ry + 0.074, rz - 0.05);
+          foil.position.set(0, foilY, rz - 0.025);
           foil.rotation.x = 0.12;
           wGrp.add(foil);
           [-1, 1].forEach((side) => {
-            const ep = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.074, 0.21), aeroMat);
-            ep.position.set(side * (span * 0.5), ry + 0.074, rz - 0.05);
+            const ep = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.078, 0.21), aeroMat);
+            ep.position.set(side * (span * 0.5), foilY, rz - 0.025);
             wGrp.add(ep);
           });
         }
       } else {
-        const seatY = fit.deckY - 0.030;
+        const seatY = fit.deckY - 0.045;
         const rz = fit.deckZ;
         const maxSpan = glbKey === "kronos_992r" ? halfW * 1.72 : halfW * 1.82;
         if (wingVal === "ducktail" || wingVal === "lip") {
