@@ -3555,7 +3555,7 @@ button:active, .tog-btn:active, .tab-btn:active, .shop-card:active, .map-node:ac
     drivetrainEff: 0.89
   };
 
-  const RIVALS = [
+  const ALL_RIVALS = [
     {
       id: "ctr",
       name: "2021 Kaze Type-S",
@@ -3674,8 +3674,41 @@ button:active, .tog-btn:active, .tab-btn:active, .shop-card:active, .map-node:ac
       fLow: 12800, fMid: 10400, fHigh: 7500,
       gripG: 0.96, cdA: 0.55, shiftCut: 0.05,
       shifts: [68, 114, 162, 212, 260], vMax: 312
+    },
+    {
+      id: "golf_r",
+      name: "2021 Vortek R8 Hatch",
+      short: "R8",
+      type: "hatch",
+      color: "#1448d8",
+      colorDark: "#0b2470",
+      colorLight: "#60a5fa",
+      wheelColor: "#cbd5e1",
+      caliperColor: "#2563eb",
+      targetET: 12.95,
+      baseRT: 0.27,
+      mass: 1620,
+      fLow: 10900, fMid: 8100, fHigh: 5250,
+      gripG: 0.88, cdA: 0.62, shiftCut: 0.08,
+      shifts: [58, 99, 146, 192, 236], vMax: 270
     }
-  ];
+  ].sort((a, b) => b.targetET - a.targetET);
+  let RIVALS = ALL_RIVALS.filter((r) => r.id !== "golf_r");
+  let _lastRivalRosterCarId = "golf_r";
+  function syncRivalRoster(activeCarId) {
+    const aid = activeCarId || (typeof save !== "undefined" && save && save.activeCar) || "golf_r";
+    const next = ALL_RIVALS.filter((r) => r.id !== aid);
+    if (aid === _lastRivalRosterCarId && RIVALS.length === next.length) return false;
+    const prevId = (RIVALS[currentRivalIdx] && RIVALS[currentRivalIdx].id) || null;
+    RIVALS = next;
+    _lastRivalRosterCarId = aid;
+    const keptIdx = prevId ? RIVALS.findIndex((r) => r.id === prevId) : -1;
+    currentRivalIdx = keptIdx >= 0 ? keptIdx : 0;
+    if (typeof buildRivalPills === "function" && typeof rivalPillsEl !== "undefined" && rivalPillsEl) {
+      try { buildRivalPills(); } catch (_) {}
+    }
+    return true;
+  }
 
   // ===================== DOM REFERENCES =====================
   const canvas = document.getElementById("gameCanvas");
@@ -3930,7 +3963,7 @@ button:active, .tog-btn:active, .tab-btn:active, .shop-card:active, .map-node:ac
       const PROFILES = {
         golf_r:  { id: "golf_r",  cyl: 2.00, m2: 2.005, m3: 1.500, sub: 0.50,  filtBase: 260, filtSpan: 1020, formant: 245, fq: 2.0, fgain: 6.4, q: 1.8, rumbleAmp: 0.04, rumbleHz: 12.0, rasp: 0.028, intakeBase: 320, intakeGain: 1.00, turbo: true,  airHz: 1550, airVol: 0.032, popFreq: 245, popVol: 1.08, bovMode: "dsg",    gain: 1.08 },
         ctr:     { id: "ctr",     cyl: 1.98, m2: 1.995, m3: 1.498, sub: 0.50,  filtBase: 245, filtSpan: 1220, formant: 190, fq: 2.1, fgain: 6.8, q: 1.7, rumbleAmp: 0.00, rumbleHz: 0,    rasp: 0.020, intakeBase: 310, intakeGain: 1.04, turbo: true,  airHz: 1680, airVol: 0.030, popFreq: 210, popVol: 0.90, bovMode: "crisp",  gain: 1.08 },
-        sti:     { id: "sti",     cyl: 1.94, m2: 1.335, m3: 1.780, sub: 0.46,  filtBase: 270, filtSpan: 1380, formant: 185, fq: 1.9, fgain: 7.2, q: 1.6, rumbleAmp: 0.24, rumbleHz: 14.5, rasp: 0.048, intakeBase: 350, intakeGain: 1.20, turbo: true,  airHz: 1400, airVol: 0.038, popFreq: 195, popVol: 1.26, bovMode: "flutter",gain: 1.12 },
+        sti:     { id: "sti",     cyl: 1.68, m2: 1.248, m3: 0.750, sub: 0.42,  filtBase: 155, filtSpan: 860,  formant: 108, fq: 2.0, fgain: 8.6, q: 1.5, rumbleAmp: 0.34, rumbleHz: 11.5, rasp: 0.022, intakeBase: 215, intakeGain: 0.82, turbo: true,  airHz: 1080, airVol: 0.024, popFreq: 118, popVol: 1.42, bovMode: "flutter",gain: 1.20 },
         mustang: { id: "mustang", cyl: 2.95, m2: 1.498, m3: 0.750, sub: 0.375, filtBase: 165, filtSpan: 960,  formant: 118, fq: 1.8, fgain: 7.8, q: 1.5, rumbleAmp: 0.16, rumbleHz: 18.0, rasp: 0.026, intakeBase: 240, intakeGain: 0.88, turbo: false, airHz: 0,    airVol: 0.0,   popFreq: 128, popVol: 1.30, bovMode: "none",   gain: 1.18 },
         rs3:     { id: "rs3",     cyl: 2.50, m2: 1.252, m3: 2.002, sub: 0.50,  filtBase: 245, filtSpan: 1420, formant: 235, fq: 2.2, fgain: 6.8, q: 2.1, rumbleAmp: 0.09, rumbleHz: 22.0, rasp: 0.030, intakeBase: 345, intakeGain: 1.18, turbo: true,  airHz: 1620, airVol: 0.034, popFreq: 255, popVol: 1.20, bovMode: "dsg",    gain: 1.10 },
         m3:      { id: "m3",      cyl: 3.00, m2: 2.002, m3: 2.996, sub: 0.50,  filtBase: 265, filtSpan: 1620, formant: 280, fq: 2.2, fgain: 6.2, q: 2.0, rumbleAmp: 0.02, rumbleHz: 18.0, rasp: 0.032, intakeBase: 410, intakeGain: 1.15, turbo: true,  airHz: 1740, airVol: 0.030, popFreq: 270, popVol: 1.12, bovMode: "crisp",  gain: 1.08 },
@@ -4264,7 +4297,11 @@ button:active, .tog-btn:active, .tab-btn:active, .shop-card:active, .map-node:ac
       btn.className = "rtab" + (i === currentRivalIdx ? " active" : "") + (progressData.beaten.includes(rv.id) ? " beaten" : "");
       btn.textContent = rv.short;
       btn.addEventListener("click", () => {
-        audio.init(); currentRivalIdx = i; buildRivalPills(); resetRace(true);
+        audio.init(); currentRivalIdx = i;
+        if (window.__Car3D && typeof window.__Car3D.ensureCarGLB === "function") {
+          window.__Car3D.ensureCarGLB(rv.id, false);
+        }
+        buildRivalPills(); resetRace(true);
       });
       rivalPillsEl.appendChild(btn);
     });
@@ -4466,6 +4503,7 @@ button:active, .tog-btn:active, .tab-btn:active, .shop-card:active, .map-node:ac
   function resetRace(startTree = false) {
     resultOverlay.classList.add("hidden");
     if (startTree) introOverlay.classList.add("hidden");
+    if (typeof save !== "undefined" && save && save.activeCar) syncRivalRoster(save.activeCar);
     if (currentRivalIdx < 0 || currentRivalIdx >= RIVALS.length) currentRivalIdx = 0;
     const rv = RIVALS[currentRivalIdx] || RIVALS[0];
     rivalNameHud.textContent = rv.name;
@@ -4779,7 +4817,7 @@ button:active, .tog-btn:active, .tab-btn:active, .shop-card:active, .map-node:ac
           const pid3 = (save && save.activeCar) ? save.activeCar : "golf_r";
           const pVis3 = getVisuals(pid3);
           const rObj3 = RIVALS[currentRivalIdx] || RIVALS[0] || { id: "ctr" };
-          const rVis3 = { paint: rObj3.id === "sti" ? "blue" : rObj3.id === "mustang" ? "amber" : rObj3.id === "m3" ? "green" : rObj3.id === "gt3" ? "white" : "red" };
+          const rVis3 = { paint: (rObj3.id === "sti" || rObj3.id === "golf_r") ? "blue" : rObj3.id === "mustang" ? "amber" : rObj3.id === "m3" ? "green" : rObj3.id === "gt3" ? "white" : "red" };
           let tSt3 = "idle";
           if (state === "falsestart") tSt3 = "red";
           else if (state === "racing") tSt3 = "go";
@@ -8029,6 +8067,7 @@ const CITY_MAP_SRC = "data:image/webp;base64,UklGRjyUAgBXRUJQVlA4IDCUAgAwsAmdASr
     grid.querySelectorAll("[data-select-car]").forEach(btn => {
       btn.addEventListener("click", () => {
         save.activeCar = btn.dataset.selectCar;
+        syncRivalRoster(save.activeCar);
         persistSave();
         renderGarage();
       });
@@ -8151,6 +8190,7 @@ const CITY_MAP_SRC = "data:image/webp;base64,UklGRjyUAgBXRUJQVlA4IDCUAgAwsAmdASr
       actBtn.onclick = () => {
         if (save.owned.includes(sel.id)) {
           save.activeCar = sel.id;
+          syncRivalRoster(save.activeCar);
           if (typeof getVisuals === "function" && typeof isVisOwned === "function" && isVisOwned(sel.id, "paint", dealerPreviewColor)) {
             const v = getVisuals(sel.id);
             v.paint = dealerPreviewColor;
@@ -8161,6 +8201,7 @@ const CITY_MAP_SRC = "data:image/webp;base64,UklGRjyUAgBXRUJQVlA4IDCUAgAwsAmdASr
           save.cash -= sel.price;
           save.owned.push(sel.id);
           save.activeCar = sel.id;
+          syncRivalRoster(save.activeCar);
           if (typeof getVisuals === "function") {
             const v = getVisuals(sel.id);
             v.paint = dealerPreviewColor;
@@ -8410,13 +8451,25 @@ const CITY_MAP_SRC = "data:image/webp;base64,UklGRjyUAgBXRUJQVlA4IDCUAgAwsAmdASr
     }
   }
 
+  let _ladderGlbRefreshPending = false;
   function renderLadder() {
+    if (save && save.activeCar) syncRivalRoster(save.activeCar);
     updateAllHubPills();
     const grid = document.getElementById("ladderGrid");
     if (!grid) return;
+    if (window.__Car3D && typeof window.__Car3D.ensureCarGLB === "function" && !_ladderGlbRefreshPending) {
+      const missing = RIVALS.filter((rv) => !(typeof window.__Car3D.hasCarGLB === "function" && window.__Car3D.hasCarGLB(rv.id, false)));
+      if (missing.length > 0) {
+        _ladderGlbRefreshPending = true;
+        Promise.all(missing.map((rv) => window.__Car3D.ensureCarGLB(rv.id, false))).finally(() => {
+          _ladderGlbRefreshPending = false;
+          if (HUB_SCREENS.ladder && HUB_SCREENS.ladder.classList.contains("active")) renderLadder();
+        });
+      }
+    }
     grid.innerHTML = RIVALS.map((rv, idx) => {
       const carInfo = getCarSpec(rv.id);
-      const rvPaint = rv.id === "sti" ? "blue" : rv.id === "mustang" ? "amber" : rv.id === "m3" ? "green" : rv.id === "gt3" ? "white" : "red";
+      const rvPaint = (rv.id === "sti" || rv.id === "golf_r") ? "blue" : rv.id === "mustang" ? "amber" : rv.id === "m3" ? "green" : rv.id === "gt3" ? "white" : "red";
       const paintHexMap = { blue: "#1d4ed8", amber: "#d97706", green: "#15803d", white: "#e2e8f0", red: "#dc2626" };
       const thumbUrl = (window.__Car3D && typeof window.__Car3D.renderThumb === "function")
         ? window.__Car3D.renderThumb(rv.id, { paint: rvPaint }, 260, 130)
@@ -8438,6 +8491,10 @@ const CITY_MAP_SRC = "data:image/webp;base64,UklGRjyUAgBXRUJQVlA4IDCUAgAwsAmdASr
     grid.querySelectorAll("[data-race-idx]").forEach(btn => {
       btn.addEventListener("click", () => {
         currentRivalIdx = Number(btn.dataset.raceIdx);
+        const targetRv = RIVALS[currentRivalIdx];
+        if (targetRv && window.__Car3D && typeof window.__Car3D.ensureCarGLB === "function") {
+          window.__Car3D.ensureCarGLB(targetRv.id, false);
+        }
         openHubScreen(null);
         audio.init();
         if (typeof buildRivalPills === "function") buildRivalPills();
@@ -12091,18 +12148,22 @@ window.__POLY_HAVEN_URLS = window.__POLY_HAVEN_URLS || {
     const slot = getRendererSlot("race", canvasEl);
     if (!slot.raceWorld) slot.raceWorld = createRaceWorld(slot.renderer);
     const st = s || {}, pId = st.playerCarId || "golf_r", pVis = st.playerVis || {}, rId = st.rivalCarId || "ctr", rVis = st.rivalVis || { paint: "red" };
-    const pSig = visSignature(pId, pVis);
     if (global.__Car3D && global.__Car3D.ensureCarGLB) {
       if (!global.__Car3D.hasCarGLB(pId, pVis.isPolice)) global.__Car3D.ensureCarGLB(pId, pVis.isPolice);
       if (!global.__Car3D.hasCarGLB(rId, rVis.isPolice)) global.__Car3D.ensureCarGLB(rId, rVis.isPolice);
     }
+    const _pGlbTag = (global.__Car3D && global.__Car3D.hasCarGLB ? (global.__Car3D.hasCarGLB(pId, pVis.isPolice) || "proc") : "proc");
+    const _rGlbTag = (global.__Car3D && global.__Car3D.hasCarGLB ? (global.__Car3D.hasCarGLB(rId, rVis.isPolice) || "proc") : "proc");
+    const pSig = visSignature(pId, pVis) + "|" + _pGlbTag;
     if (slot.playerSig !== pSig) { if (slot.playerCar) { slot.raceWorld.scene.remove(slot.playerCar.root); disposeCar(slot.playerCar.root); } slot.playerCar = (global.__Car3D && global.__Car3D.build3DCar ? global.__Car3D.build3DCar(pId, pVis) : build3DCar(pId, pVis)); slot.raceWorld.scene.add(slot.playerCar.root); slot.playerSig = pSig; }
-    const rSig = visSignature(rId, rVis);
+    const rSig = visSignature(rId, rVis) + "|" + _rGlbTag;
     if (slot.rivalSig !== rSig) { if (slot.rivalCar) { slot.raceWorld.scene.remove(slot.rivalCar.root); disposeCar(slot.rivalCar.root); } slot.rivalCar = (global.__Car3D && global.__Car3D.build3DCar ? global.__Car3D.build3DCar(rId, rVis) : build3DCar(rId, rVis)); slot.raceWorld.scene.add(slot.rivalCar.root); slot.rivalSig = rSig; }
     const px = st.playerDist || 0, rx = st.rivalDist || 0, pv = st.playerV || 0, rv = st.rivalV || 0;
     slot.playerCar.root.position.set(-2.4, 0, px); slot.rivalCar.root.position.set(2.4, 0, rx);
-    slot._pSpin = (slot._pSpin || 0) + (pv / slot.playerCar.def.wheelR) * (st.dt || 0.016);
-    slot._rSpin = (slot._rSpin || 0) + (rv / slot.rivalCar.def.wheelR) * (st.dt || 0.016);
+    const _pSpinStep = Math.min(0.55, Math.max(-0.55, (pv / slot.playerCar.def.wheelR) * (st.dt || 0.016)));
+    const _rSpinStep = Math.min(0.55, Math.max(-0.55, (rv / slot.rivalCar.def.wheelR) * (st.dt || 0.016)));
+    slot._pSpin = (slot._pSpin || 0) + _pSpinStep;
+    slot._rSpin = (slot._rSpin || 0) + _rSpinStep;
     slot.playerCar.setSpin(slot._pSpin); slot.rivalCar.setSpin(slot._rSpin);
     slot.playerCar.setPitch(-Math.max(-0.4, Math.min(1.4, st.playerAccelG || 0)) * 0.032);
     slot.playerCar.beamGrp.visible = true; slot.rivalCar.beamGrp.visible = true;
@@ -12299,18 +12360,22 @@ window.__POLY_HAVEN_URLS = window.__POLY_HAVEN_URLS || {
     if (!slot) return false;
     if (!slot.raceWorld) slot.raceWorld = createRaceWorld(slot.renderer);
     const st = s || {}, pId = st.playerCarId || "golf_r", pVis = st.playerVis || {}, rId = st.rivalCarId || "ctr", rVis = st.rivalVis || { paint: "red" };
-    const pSig = visSignature(pId, pVis);
     if (global.__Car3D && global.__Car3D.ensureCarGLB) {
       if (!global.__Car3D.hasCarGLB(pId, pVis.isPolice)) global.__Car3D.ensureCarGLB(pId, pVis.isPolice);
       if (!global.__Car3D.hasCarGLB(rId, rVis.isPolice)) global.__Car3D.ensureCarGLB(rId, rVis.isPolice);
     }
+    const _pGlbTag = (global.__Car3D && global.__Car3D.hasCarGLB ? (global.__Car3D.hasCarGLB(pId, pVis.isPolice) || "proc") : "proc");
+    const _rGlbTag = (global.__Car3D && global.__Car3D.hasCarGLB ? (global.__Car3D.hasCarGLB(rId, rVis.isPolice) || "proc") : "proc");
+    const pSig = visSignature(pId, pVis) + "|" + _pGlbTag;
     if (slot.playerSig !== pSig) { if (slot.playerCar) { slot.raceWorld.scene.remove(slot.playerCar.root); disposeCar(slot.playerCar.root); } slot.playerCar = (global.__Car3D && global.__Car3D.build3DCar ? global.__Car3D.build3DCar(pId, pVis) : build3DCar(pId, pVis)); slot.raceWorld.scene.add(slot.playerCar.root); slot.playerSig = pSig; }
-    const rSig = visSignature(rId, rVis);
+    const rSig = visSignature(rId, rVis) + "|" + _rGlbTag;
     if (slot.rivalSig !== rSig) { if (slot.rivalCar) { slot.raceWorld.scene.remove(slot.rivalCar.root); disposeCar(slot.rivalCar.root); } slot.rivalCar = (global.__Car3D && global.__Car3D.build3DCar ? global.__Car3D.build3DCar(rId, rVis) : build3DCar(rId, rVis)); slot.raceWorld.scene.add(slot.rivalCar.root); slot.rivalSig = rSig; }
     const px = st.playerDist || 0, rx = st.rivalDist || 0, pv = st.playerV || 0, rv = st.rivalV || 0;
     slot.playerCar.root.position.set(-2.4, 0, px); slot.rivalCar.root.position.set(2.4, 0, rx);
-    slot._pSpin = (slot._pSpin || 0) + (pv / slot.playerCar.def.wheelR) * (st.dt || 0.016);
-    slot._rSpin = (slot._rSpin || 0) + (rv / slot.rivalCar.def.wheelR) * (st.dt || 0.016);
+    const _pSpinStep = Math.min(0.55, Math.max(-0.55, (pv / slot.playerCar.def.wheelR) * (st.dt || 0.016)));
+    const _rSpinStep = Math.min(0.55, Math.max(-0.55, (rv / slot.rivalCar.def.wheelR) * (st.dt || 0.016)));
+    slot._pSpin = (slot._pSpin || 0) + _pSpinStep;
+    slot._rSpin = (slot._rSpin || 0) + _rSpinStep;
     if (slot.playerCar.setSpin) slot.playerCar.setSpin(slot._pSpin);
     if (slot.rivalCar.setSpin) slot.rivalCar.setSpin(slot._rSpin);
     if (slot.playerCar.setPitch) slot.playerCar.setPitch(-Math.max(-0.4, Math.min(1.4, st.playerAccelG || 0)) * 0.032);
