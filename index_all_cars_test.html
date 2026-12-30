@@ -7737,7 +7737,7 @@ const CITY_MAP_SRC = "data:image/webp;base64,UklGRjyUAgBXRUJQVlA4IDCUAgAwsAmdASr
       return;
       if (!vState.open) return;
       try {
-        const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+        const dpr = Math.min(window.devicePixelRatio || 1, 2.0);
         const W = cv.clientWidth || window.innerWidth;
         const H = cv.clientHeight || window.innerHeight;
         if (cv.width !== Math.floor(W * dpr) || cv.height !== Math.floor(H * dpr)) {
@@ -8059,7 +8059,7 @@ const CITY_MAP_SRC = "data:image/webp;base64,UklGRjyUAgBXRUJQVlA4IDCUAgAwsAmdASr
         if (window.__Car3D.renderStudio("dealer", canvas, dealerSelectedId || "golf_r", baseVis3, { angleDeg: 180, pitchDeg: 1.5, zoom: 1.0 })) return;
       } catch (e) { console.warn("[3D Dealer err]", e); }
     }
-    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.0);
     const W = canvas.clientWidth || 520, H = canvas.clientHeight || 185;
     canvas.width = Math.max(1, Math.floor(W * dpr));
     canvas.height = Math.max(1, Math.floor(H * dpr));
@@ -8657,7 +8657,7 @@ const CITY_MAP_SRC = "data:image/webp;base64,UklGRjyUAgBXRUJQVlA4IDCUAgAwsAmdASr
         arrivalTimer = setTimeout(finishArrival, 400);
         return;
       }
-      const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2.0);
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.12;
       renderer.shadowMap.enabled = true;
@@ -12045,7 +12045,7 @@ window.__POLY_HAVEN_URLS = window.__POLY_HAVEN_URLS || {
       slot = { canvas: canvasEl, renderer, camera, studioScene: null, raceWorld: null };
       _slots[slotName] = slot;
     }
-    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.0);
     const W = Math.max(10, canvasEl.clientWidth || canvasEl.width || 640);
     const H = Math.max(10, canvasEl.clientHeight || canvasEl.height || 360);
     if (canvasEl.width !== Math.floor(W * dpr) || canvasEl.height !== Math.floor(H * dpr)) {
@@ -16426,7 +16426,7 @@ window.__POLY_HAVEN_URLS = window.__POLY_HAVEN_URLS || {
 window.__GLB_DATA = window.__GLB_DATA || {};
 window.__GLB_URLS = window.__GLB_URLS || {
   vortek_r8: "./vortek_r8.glb",
-  kaze_type_s: "./kaze_type_s.glb",
+  kaze_type_s: "./kaze_type_s.glb?v=2",
   boreal_r4t: "./boreal_r4t.glb",
   valor_gt: "./valor_gt.glb",
   aris_r5: "./aris_r5.glb",
@@ -16779,7 +16779,7 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
     const sideSkyKeys = window.__SIDE_SKY_TEX ? Object.keys(window.__SIDE_SKY_TEX) : [];
     const birdKeys = window.__BIRD_SIDE_TEX ? Object.keys(window.__BIRD_SIDE_TEX) : [];
     const totalCars = Math.max(1, orderedKeys.length);
-    const totalSteps = envKeys.length + sideSkyKeys.length + birdKeys.length + 1 + totalCars + 1;
+    const totalSteps = envKeys.length + sideSkyKeys.length + birdKeys.length + 1 + 1 + 1;
     let doneSteps = 0;
     let loadedCars = 0;
     function stepPct() { return (doneSteps / Math.max(1, totalSteps)) * 100; }
@@ -16832,32 +16832,30 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
         requestAnimationFrame(() => setTimeout(decodeNextEnv, 16));
       };
       let qi = 0;
-      const runNextCar = () => {
-        if (qi >= restKeys.length) {
-          setGateProgress(96, "PREPARING TRACK · 96%");
-          requestAnimationFrame(() => setTimeout(() => {
-            try {
-              if (global.__Car3D && typeof global.__Car3D.prewarmRaceWorld === "function") {
-                global.__Car3D.prewarmRaceWorld();
-              }
-            } catch (_) {}
-            doneSteps++;
-            unlockGateReady();
-          }, 16));
-          return;
-        }
+      const lazyLoadRestCars = () => {
+        if (qi >= restKeys.length) return;
         const k = restKeys[qi++];
-        setGateProgress(stepPct(), "LOADING " + loadedCars + " / " + totalCars + " CARS · " + Math.round(stepPct()) + "%");
-        requestAnimationFrame(() => {
-          setTimeout(() => {
-            parseWithRetry(k).then(() => {
-              loadedCars++;
-              doneSteps++;
-              setGateProgress(stepPct(), "LOADING " + loadedCars + " / " + totalCars + " CARS · " + Math.round(stepPct()) + "%");
-              runNextCar();
-            });
-          }, 16);
+        const schedule = (fn) => (typeof requestIdleCallback === "function" ? requestIdleCallback(fn, { timeout: 450 }) : setTimeout(fn, 120));
+        schedule(() => {
+          parseWithRetry(k).then(() => {
+            loadedCars++;
+            lazyLoadRestCars();
+          });
         });
+      };
+      const runNextCar = () => {
+        setGateProgress(96, "PREPARING TRACK · 96%");
+        requestAnimationFrame(() => setTimeout(() => {
+          try {
+            if (global.__Car3D && typeof global.__Car3D.prewarmRaceWorld === "function") {
+              global.__Car3D.prewarmRaceWorld();
+            }
+          } catch (_) {}
+          doneSteps++;
+          unlockGateReady();
+          // Lazy-load the remaining cars in idle slices after entry is unlocked
+          setTimeout(lazyLoadRestCars, 250);
+        }, 16));
       };
       decodeNextEnv();
     });
@@ -16909,6 +16907,12 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
     return src;
   }
 
+  const _glbFitCache = Object.create(null);
+  let _cachedShadowTex = null;
+  let _cachedBeamTex = null;
+  let _cachedCarbonTex = null;
+  let _cachedSunsetTex = null;
+
   function buildGLBCar(glbKey, carId, vis) {
     const C3D = global.__Car3D;
     const def = (C3D && C3D.CAR_DEFS[carId]) || {
@@ -16955,7 +16959,7 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
 
     const glassOverrideMat = new THREE.MeshPhysicalMaterial({
       color: tintCol, metalness: 0.10, roughness: 0.12, transparent: true, opacity: tintOp,
-      depthWrite: false, side: THREE.FrontSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
+      depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
       clearcoat: 0.85, clearcoatRoughness: 0.08, envMapIntensity: 0.45
     });
 
@@ -17217,7 +17221,7 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
             if (rm.isMeshPhysicalMaterial || rm.isMeshStandardMaterial) {
               rm.onBeforeCompile = (shader) => {
                 shader.uniforms.uRimColor = { value: new THREE.Color(rimHex) };
-                shader.uniforms.uTireColor = { value: new THREE.Color(0x16191f) };
+                shader.uniforms.uTireColor = { value: new THREE.Color(0x050608) };
                 shader.uniforms.uRimEmissive = { value: new THREE.Color(rimHex) };
                 shader.uniforms.uRimEmissiveInt = { value: emInt };
                 shader.uniforms.uRimRough = { value: rimProp.r };
@@ -17229,11 +17233,12 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
                   "uniform vec3 uRimColor;\nuniform vec3 uTireColor;\nuniform vec3 uRimEmissive;\nuniform float uRimEmissiveInt;\nuniform float uRimRough;\nuniform float uRimMetal;\nvarying float vRimMask;\n" +
                   shader.fragmentShader
                     .replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb = mix(uTireColor, uRimColor, vRimMask);")
-                    .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(0.88, uRimRough, vRimMask);")
-                    .replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nmetalnessFactor = mix(0.04, uRimMetal, vRimMask);")
+                    .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(0.94, uRimRough, vRimMask);")
+                    .replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nmetalnessFactor = mix(0.0, uRimMetal, vRimMask);")
+                    .replace("#include <lights_fragment_maps>", "#include <lights_fragment_maps>\n#if defined( RE_IndirectDiffuse )\niblIrradiance *= mix(0.18, 1.0, vRimMask);\n#endif\n#if defined( RE_IndirectSpecular )\nradiance *= mix(0.08, 1.0, vRimMask);\n#endif")
                     .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += uRimEmissive * uRimEmissiveInt * vRimMask;");
               };
-              rm.customProgramCacheKey = () => `rimMask_${v.rim}_${glbKey}`;
+              rm.customProgramCacheKey = () => `rimMaskV2_${v.rim}_${glbKey}`;
             }
             rm.needsUpdate = true;
             sharedWheelRimMat = rm;
@@ -17536,16 +17541,20 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
     const isHatch = !!(def.style && def.style.indexOf("hatch") !== -1);
 
     // Crisp soft radial contact shadow plane (zero shadow-map pass cost!)
-    const shCanvas = document.createElement("canvas");
-    shCanvas.width = 128; shCanvas.height = 128;
-    const sx = shCanvas.getContext("2d");
-    const sg = sx.createRadialGradient(64, 64, 14, 64, 64, 62);
-    sg.addColorStop(0, "rgba(0,0,0,0.82)");
-    sg.addColorStop(0.55, "rgba(0,0,0,0.44)");
-    sg.addColorStop(1, "rgba(0,0,0,0)");
-    sx.fillStyle = sg;
-    sx.fillRect(0, 0, 128, 128);
-    const shTex = new THREE.CanvasTexture(shCanvas);
+    if (!_cachedShadowTex) {
+      const shCanvas = document.createElement("canvas");
+      shCanvas.width = 128; shCanvas.height = 128;
+      const sx = shCanvas.getContext("2d");
+      const sg = sx.createRadialGradient(64, 64, 14, 64, 64, 62);
+      sg.addColorStop(0, "rgba(0,0,0,0.82)");
+      sg.addColorStop(0.55, "rgba(0,0,0,0.44)");
+      sg.addColorStop(1, "rgba(0,0,0,0)");
+      sx.fillStyle = sg;
+      sx.fillRect(0, 0, 128, 128);
+      _cachedShadowTex = new THREE.CanvasTexture(shCanvas);
+      if (global.__Car3D && global.__Car3D.__sharedRefs) global.__Car3D.__sharedRefs.add(_cachedShadowTex);
+    }
+    const shTex = _cachedShadowTex;
     const shMesh = new THREE.Mesh(
       new THREE.PlaneGeometry(halfW * 2.55, carLen * 1.18),
       new THREE.MeshBasicMaterial({ map: shTex, transparent: true, depthWrite: false, opacity: 0.92 })
@@ -17555,7 +17564,9 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
     root.add(shMesh);
 
     // Per-vehicle fitted Body Shop aero parts sampled directly from the loaded GLB mesh geometry!
-    const fit = (function sampleCarFit() {
+    const _fitWingHidden = !!(v.wing && v.wing !== "stock");
+    const _fitKey = `${glbKey}|${def.length || 4.55}|${_fitWingHidden ? 1 : 0}`;
+    const fit = _glbFitCache[_fitKey] || (_glbFitCache[_fitKey] = (function sampleCarFit() {
       const minZ = normBox.min.z, maxZ = normBox.max.z;
       const wF = (def.wheelZ && typeof def.wheelZ[0] === "number") ? def.wheelZ[0] : (carLen * 0.285);
       const wR = (def.wheelZ && typeof def.wheelZ[1] === "number") ? def.wheelZ[1] : (-carLen * 0.285);
@@ -17621,7 +17632,7 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
         roofTopY: roofTopY > 0.90 ? roofTopY : (def.roofY || carH * 0.96),
         roofHalfW: roofHalfW > 0.35 ? roofHalfW : halfW * 0.66
       };
-    })();
+    })());
 
     const aeroMat = new THREE.MeshPhysicalMaterial({
       color: 0x14171d, roughness: 0.35, metalness: 0.25, clearcoat: 0.62, clearcoatRoughness: 0.22
@@ -18317,6 +18328,7 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
 
       // Self-contained procedural texture generators
       function glbCarbonTex() {
+        if (_cachedCarbonTex) return _cachedCarbonTex;
         const c = document.createElement("canvas"); c.width = 128; c.height = 128;
         const ctx = c.getContext("2d");
         ctx.fillStyle = "#12151c"; ctx.fillRect(0, 0, 128, 128);
@@ -18333,10 +18345,13 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
         t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping;
         t.repeat.set(8, 10);
         if (THREE.sRGBEncoding) t.encoding = THREE.sRGBEncoding;
+        _cachedCarbonTex = t;
+        if (global.__Car3D && global.__Car3D.__sharedRefs) global.__Car3D.__sharedRefs.add(t);
         return t;
       }
 
       function glbSunsetTex() {
+        if (_cachedSunsetTex) return _cachedSunsetTex;
         const c = document.createElement("canvas"); c.width = 512; c.height = 128;
         const ctx = c.getContext("2d");
         const g = ctx.createLinearGradient(0, 0, 512, 0);
@@ -18354,6 +18369,8 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
         ctx.fillStyle = vg; ctx.fillRect(0, 0, 512, 128);
         const t = new THREE.CanvasTexture(c);
         if (THREE.sRGBEncoding) t.encoding = THREE.sRGBEncoding;
+        _cachedSunsetTex = t;
+        if (global.__Car3D && global.__Car3D.__sharedRefs) global.__Car3D.__sharedRefs.add(t);
         return t;
       }
 
@@ -18684,17 +18701,21 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
 
     // Headlight ground beams (for night strip & chase intro)
     const beamGrp = new THREE.Group();
-    const beamCanvas = document.createElement("canvas");
-    beamCanvas.width = 128; beamCanvas.height = 256;
-    const bx = beamCanvas.getContext("2d");
-    bx.clearRect(0, 0, 128, 256);
-    const bg = bx.createRadialGradient(64, 212, 6, 64, 152, 118);
-    bg.addColorStop(0, "rgba(240,248,255,0.72)");
-    bg.addColorStop(0.45, "rgba(196,226,255,0.32)");
-    bg.addColorStop(1, "rgba(0,0,0,0)");
-    bx.fillStyle = bg;
-    bx.fillRect(0, 0, 128, 256);
-    const beamTex = new THREE.CanvasTexture(beamCanvas);
+    if (!_cachedBeamTex) {
+      const beamCanvas = document.createElement("canvas");
+      beamCanvas.width = 128; beamCanvas.height = 256;
+      const bx = beamCanvas.getContext("2d");
+      bx.clearRect(0, 0, 128, 256);
+      const bg = bx.createRadialGradient(64, 212, 6, 64, 152, 118);
+      bg.addColorStop(0, "rgba(240,248,255,0.72)");
+      bg.addColorStop(0.45, "rgba(196,226,255,0.32)");
+      bg.addColorStop(1, "rgba(0,0,0,0)");
+      bx.fillStyle = bg;
+      bx.fillRect(0, 0, 128, 256);
+      _cachedBeamTex = new THREE.CanvasTexture(beamCanvas);
+      if (global.__Car3D && global.__Car3D.__sharedRefs) global.__Car3D.__sharedRefs.add(_cachedBeamTex);
+    }
+    const beamTex = _cachedBeamTex;
     const beamMat = new THREE.MeshBasicMaterial({ map: beamTex, transparent: true, opacity: 0.58, blending: THREE.AdditiveBlending, depthWrite: false });
     [-0.56, 0.56].forEach((ox) => {
       const bm = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 13.5), beamMat);
