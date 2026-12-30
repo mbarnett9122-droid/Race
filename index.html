@@ -17789,7 +17789,32 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
     if (wingVal !== "stock" && wingVal !== "none") {
       const wGrp = new THREE.Group();
       const isGT = (wingVal === "gt" || wingVal === "carbon" || wingVal === "big");
-      if (isHatch) {
+      if (glbKey === "kaze_type_s") {
+        // Exact FK8 hatch pillar/deck coordinates verified against normalized kaze_type_s.glb (Wing0_* hidden)
+        if (wingVal === "ducktail" || wingVal === "lip" || !isGT) {
+          const ext = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.048, 0.16), aeroMat);
+          ext.position.set(0, 0.822, -2.00);
+          ext.rotation.x = -0.22;
+          wGrp.add(ext);
+        } else {
+          const baseY = 0.78, foilY = 1.16, pOffX = 0.54, pZ = -1.78, fZ = -1.84, span = 1.28;
+          const brH = foilY - baseY;
+          [-1, 1].forEach((side) => {
+            const br = new THREE.Mesh(new THREE.BoxGeometry(0.028, brH, 0.12), aeroMat);
+            br.position.set(side * pOffX, (foilY + baseY) * 0.5, pZ);
+            wGrp.add(br);
+          });
+          const foil = new THREE.Mesh(new THREE.BoxGeometry(span, 0.024, 0.19), aeroMat);
+          foil.position.set(0, foilY, fZ);
+          foil.rotation.x = 0.12;
+          wGrp.add(foil);
+          [-1, 1].forEach((side) => {
+            const ep = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.092, 0.22), aeroMat);
+            ep.position.set(side * (span * 0.5), foilY, fZ);
+            wGrp.add(ep);
+          });
+        }
+      } else if (isHatch) {
         const ry = fit.roofTopY;
         const rz = fit.roofRearZ;
         const span = isGT ? fit.roofHalfW * 2.02 : fit.roofHalfW * 1.88;
