@@ -17055,6 +17055,51 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
       side: THREE.FrontSide
     }) : null;
 
+    // Radial wheel-vs-tire mask for shared wheel+tire atlases (kaze_type_s, aris_r5, bavar_m40c, kronos_992r)
+    const SHARED_WHEEL_RE = /wheel1a_3d/i;
+    let sharedWheelRimMat = null;
+    if (cleanRimMat && glbKey !== "valor_gt") {
+      src.updateMatrixWorld(true);
+      const qBounds = {};
+      const wheelMeshes = [];
+      const _wBox = new THREE.Box3();
+      const _wCtr = new THREE.Vector3();
+      src.traverse((o) => {
+        if (!o.isMesh || !o.geometry || !o.geometry.attributes || !o.geometry.attributes.position) return;
+        const ms = Array.isArray(o.material) ? o.material : [o.material];
+        if (!ms.some((m) => m && SHARED_WHEEL_RE.test(m.name || ""))) return;
+        _wBox.setFromObject(o);
+        _wBox.getCenter(_wCtr);
+        const qk = (_wCtr.x >= 0 ? "L" : "R") + (_wCtr.z >= 0 ? "F" : "R");
+        if (!qBounds[qk]) qBounds[qk] = _wBox.clone();
+        else qBounds[qk].union(_wBox);
+        wheelMeshes.push({ o, qk });
+      });
+      if (wheelMeshes.length > 0) {
+        const qInfo = {};
+        Object.keys(qBounds).forEach((qk) => {
+          const b = qBounds[qk];
+          const c = new THREE.Vector3();
+          const s = new THREE.Vector3();
+          b.getCenter(c); b.getSize(s);
+          qInfo[qk] = { cy: c.y, cz: c.z, wR: Math.max(0.15, 0.5 * Math.max(s.y, s.z)) };
+        });
+        const _vTmp = new THREE.Vector3();
+        wheelMeshes.forEach(({ o, qk }) => {
+          const qi = qInfo[qk];
+          const pos = o.geometry.attributes.position;
+          const mw = o.matrixWorld;
+          const maskArr = new Float32Array(pos.count);
+          for (let i = 0; i < pos.count; i++) {
+            _vTmp.fromBufferAttribute(pos, i).applyMatrix4(mw);
+            const rNorm = Math.hypot(_vTmp.y - qi.cy, _vTmp.z - qi.cz) / qi.wR;
+            maskArr[i] = rNorm <= 0.69 ? 1.0 : (rNorm >= 0.75 ? 0.0 : (1.0 - (rNorm - 0.69) / 0.06));
+          }
+          o.geometry.setAttribute("aRimMask", new THREE.BufferAttribute(maskArr, 1));
+        });
+      }
+    }
+
     src.traverse((obj) => {
       if (!obj.isMesh) return;
       obj.castShadow = false;
@@ -17155,20 +17200,42 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
           if (nodeIsRim || /(rim89a|vspecwheel|^rimalloy$)/i.test(matName)) {
             return cleanRimMat;
           }
-          // Shared wheel+tire atlas (kaze_type_s, aris_r5, bavar_m40c, kronos_992r): strip blocking metalness/roughness maps & apply vivid finish
-          const rm = m.clone();
-          rm.color.set(rimHex);
-          rm.metalnessMap = null;
-          rm.roughnessMap = null;
-          rm.metalness = rimProp.m;
-          rm.roughness = rimProp.r;
-          rm.envMapIntensity = Math.max(1.25, rimProp.ei);
-          if (v.rim === "white" || v.rim === "silver" || v.rim === "gold" || v.rim === "bronze" || v.rim === "gunmetal") {
-            rm.emissive = new THREE.Color(rimHex);
-            rm.emissiveIntensity = v.rim === "white" ? 0.24 : (v.rim === "silver" || v.rim === "gold" ? 0.14 : (v.rim === "bronze" ? 0.10 : 0.05));
+          // Shared wheel+tire atlas (kaze_type_s, aris_r5, bavar_m40c, kronos_992r): radial shader mask tints ONLY the rim (<0.72R), keeping tire rubber matte black!
+          if (!sharedWheelRimMat) {
+            const emInt = v.rim === "white" ? 0.24 : (v.rim === "silver" || v.rim === "gold" ? 0.14 : (v.rim === "bronze" ? 0.10 : (v.rim === "gunmetal" ? 0.05 : 0.0)));
+            const rm = m.clone();
+            rm.color.set(0xffffff);
+            rm.map = null;
+            rm.metalnessMap = null;
+            rm.roughnessMap = null;
+            rm.metalness = rimProp.m;
+            rm.roughness = rimProp.r;
+            rm.envMapIntensity = Math.max(1.15, rimProp.ei);
+            if (rm.isMeshPhysicalMaterial || rm.isMeshStandardMaterial) {
+              rm.onBeforeCompile = (shader) => {
+                shader.uniforms.uRimColor = { value: new THREE.Color(rimHex) };
+                shader.uniforms.uTireColor = { value: new THREE.Color(0x16191f) };
+                shader.uniforms.uRimEmissive = { value: new THREE.Color(rimHex) };
+                shader.uniforms.uRimEmissiveInt = { value: emInt };
+                shader.uniforms.uRimRough = { value: rimProp.r };
+                shader.uniforms.uRimMetal = { value: rimProp.m };
+                shader.vertexShader =
+                  "attribute float aRimMask;\nvarying float vRimMask;\n" +
+                  shader.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvRimMask = aRimMask;");
+                shader.fragmentShader =
+                  "uniform vec3 uRimColor;\nuniform vec3 uTireColor;\nuniform vec3 uRimEmissive;\nuniform float uRimEmissiveInt;\nuniform float uRimRough;\nuniform float uRimMetal;\nvarying float vRimMask;\n" +
+                  shader.fragmentShader
+                    .replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb = mix(uTireColor, uRimColor, vRimMask);")
+                    .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(0.88, uRimRough, vRimMask);")
+                    .replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nmetalnessFactor = mix(0.04, uRimMetal, vRimMask);")
+                    .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += uRimEmissive * uRimEmissiveInt * vRimMask;");
+              };
+              rm.customProgramCacheKey = () => `rimMask_${v.rim}_${glbKey}`;
+            }
+            rm.needsUpdate = true;
+            sharedWheelRimMat = rm;
           }
-          rm.needsUpdate = true;
-          return rm;
+          return sharedWheelRimMat;
         }
 
         // 4. SAFE caliper color swap (handles vortek_r8 atlas calipers, kurama_s32/kronos_992r textured calipers, and gloss calipers!)
@@ -17850,11 +17917,28 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
       const dirV = new THREE.Vector3();
       const normMat = new THREE.Matrix3();
 
+      // Precompute world-space Box3 per mesh so raycasts skip ~90% of meshes instantly!
+      const _meshBoxCache = new Map();
+      const _tmpRayBox = new THREE.Box3();
+      for (let i = 0; i < allHitMeshes.length; i++) {
+        const mo = allHitMeshes[i];
+        _meshBoxCache.set(mo, new THREE.Box3().setFromObject(mo).expandByScalar(0.01));
+      }
       function castNearest(meshList, ox, oy, oz, dx, dy, dz) {
         origV.set(ox, oy, oz);
         dirV.set(dx, dy, dz).normalize();
         rc.set(origV, dirV);
-        const hits = rc.intersectObjects(meshList, false);
+        let cand = meshList;
+        if (meshList.length > 16) {
+          cand = [];
+          for (let i = 0; i < meshList.length; i++) {
+            const mo = meshList[i];
+            const bx = _meshBoxCache.get(mo) || _tmpRayBox.setFromObject(mo);
+            if (rc.ray.intersectsBox(bx)) cand.push(mo);
+          }
+          if (!cand.length) return null;
+        }
+        const hits = rc.intersectObjects(cand, false);
         return hits.length ? hits[0] : null;
       }
       function getWorldNormal(hit) {
@@ -18378,17 +18462,17 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
 
       if (vinylId === "stripes") {
         // Top pass (hood, roof header, rear roof/hatch — stops cleanly at windshield, sunroof & rear glass)
-        const topRibs = makeSymmetricTwinRibbons(0.078, 0.132, fit.rearZ + 0.12, fit.frontZ - 0.12, 180, 0.008, vMat);
+        const topRibs = makeSymmetricTwinRibbons(0.078, 0.132, fit.rearZ + 0.12, fit.frontZ - 0.12, 72, 0.008, vMat);
         topRibs.forEach((m) => overlayGrp.add(m));
         // Rear vertical pass (painted rear hatch/trunk & rear bumper — leaves clean margin around license plate)
-        const rearRibs = makeSymmetricVerticalRibbons(-1, 0.078, 0.132, 0.16, carH * 0.88, 100, 0.008, vMat, _rPlateY - 0.088, _rPlateY + 0.088);
+        const rearRibs = makeSymmetricVerticalRibbons(-1, 0.078, 0.132, 0.16, carH * 0.88, 44, 0.008, vMat, _rPlateY - 0.088, _rPlateY + 0.088);
         rearRibs.forEach((m) => overlayGrp.add(m));
         // Front vertical pass (painted front bumper/nose — leaves clean margin around front license plate)
-        const frontRibs = makeSymmetricVerticalRibbons(1, 0.078, 0.132, 0.14, carH * 0.56, 100, 0.008, vMat, _fPlateY - 0.085, _fPlateY + 0.085);
+        const frontRibs = makeSymmetricVerticalRibbons(1, 0.078, 0.132, 0.14, carH * 0.56, 44, 0.008, vMat, _fPlateY - 0.085, _fPlateY + 0.085);
         frontRibs.forEach((m) => overlayGrp.add(m));
       } else if (vinylId === "rocker") {
         [-1, 1].forEach((side) => {
-          const rk = makeSidePaintDecal(side, doorMidZ, Math.max(0.24, fit.sillY + 0.15), doorLen + 0.12, 0.115, 20, 3, 0.009, vMat, false);
+          const rk = makeSidePaintDecal(side, doorMidZ, Math.max(0.24, fit.sillY + 0.15), doorLen + 0.12, 0.115, 14, 3, 0.009, vMat, false);
           if (rk) overlayGrp.add(rk);
         });
       } else if (vinylId === "sunset") {
@@ -18397,7 +18481,7 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
           depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
         });
         [-1, 1].forEach((side) => {
-          const sp = makeSidePaintDecal(side, doorMidZ - 0.05, Math.max(0.36, carH * 0.36), doorLen + 0.24, Math.min(0.30, carH * 0.22), 20, 5, 0.010, sMat, true);
+          const sp = makeSidePaintDecal(side, doorMidZ - 0.05, Math.max(0.36, carH * 0.36), doorLen + 0.24, Math.min(0.30, carH * 0.22), 14, 4, 0.010, sMat, true);
           if (sp) overlayGrp.add(sp);
         });
       } else if (vinylId === "carbon_roof") {
@@ -18409,7 +18493,7 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
         const roofHalfW = Math.max(0.46, fit.roofHalfW * 0.96);
         const roofZ0 = isHatch ? (fit.rearZ + 0.22) : (fit.rearZ + carLen * 0.20);
         const roofZ1 = fit.frontZ - carLen * 0.28;
-        const nx = 36, nz = 96;
+        const nx = 18, nz = 36;
         const minRoofY = carH * 0.78;
         const gridY = new Float32Array((nx + 1) * (nz + 1));
         const gridOk = new Uint8Array((nx + 1) * (nz + 1));
@@ -18463,7 +18547,7 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
           depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3
         });
         [-1, 1].forEach((side) => {
-          const rd = makeSidePaintDecal(side, doorMidZ + 0.06, carH * 0.44, 0.48, 0.48, 10, 10, 0.011, rMat, true);
+          const rd = makeSidePaintDecal(side, doorMidZ + 0.06, carH * 0.44, 0.48, 0.48, 8, 8, 0.011, rMat, true);
           if (rd) overlayGrp.add(rd);
         });
       }
