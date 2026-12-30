@@ -3347,7 +3347,7 @@
     <div class="preview-stage">
       <canvas id="garagePreviewCanvas"></canvas>
       <div class="preview-badge" id="garagePreviewBadge">2021 Vortek R8 Hatch<small>AWD · ACTIVE RIDE</small></div>
-      <span class="cue-360-pill">↻ Tap car for 360°</span>
+      <span class="cue-360-pill"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;margin-right:4px" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>Tap car for 360°</span>
     </div>
     <div class="spec-strip" id="garageSpecs"></div>
     <div class="hub-grid" id="garageGrid"></div>
@@ -3371,7 +3371,7 @@
       <div class="dlr-stage">
         <canvas id="dealerPreviewCanvas"></canvas>
         <div class="dlr-badge" id="dealerPreviewBadge">Select a Car<small>SHOWROOM PREVIEW</small></div>
-      <span class="cue-360-pill">↻ Tap car for 360°</span>
+      <span class="cue-360-pill"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;margin-right:4px" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>Tap car for 360°</span>
         <div class="dlr-price-tag" id="dealerPriceTag">$0</div>
       </div>
       <div class="dlr-colors" id="dealerColorSwatches"></div>
@@ -3401,7 +3401,7 @@
       <div class="preview-stage">
         <canvas id="shopPreviewCanvas"></canvas>
         <div class="preview-badge" id="shopPreviewBadge">2021 Vortek R8 Hatch<small>LIVE CUSTOM BUILD</small></div>
-        <span class="cue-360-pill">↻ Tap car for 360°</span>
+        <span class="cue-360-pill"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;margin-right:4px" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>Tap car for 360°</span>
       </div>
       <div class="spec-strip" id="shopSpecs"></div>
     </div>
@@ -3426,7 +3426,7 @@
     <button class="m360-btn" id="btn360ZoomOut" type="button" title="Zoom out">−</button>
     <button class="m360-btn" id="btn360Reset" type="button">Reset</button>
     <button class="m360-btn" id="btn360ZoomIn" type="button" title="Zoom in">+</button>
-    <button class="m360-btn active" id="btn360Spin" type="button">↻ Auto-Spin</button>
+    <button class="m360-btn active" id="btn360Spin" type="button"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;margin-right:4px" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>Auto-Spin</button>
     <span class="m360-deg" id="m360Deg">0°</span>
   </div>
 </div>
@@ -7981,7 +7981,7 @@ const CITY_MAP_SRC = "data:image/webp;base64,UklGRjyUAgBXRUJQVlA4IDCUAgAwsAmdASr
 
   function estQuarterET(c) {
     const gripG = c.baseGrip || 0.88;
-    const shiftCut = 0.065;
+    const shiftCut = (typeof c.baseShift === "number" && c.baseShift > 0) ? c.baseShift : 0.065;
     const pw = c.baseHp / (c.baseMass * 2.20462);
     return Math.max(8.2, Math.min(15.2, 5.825 / Math.pow(pw, 1/3) + (1.0 - gripG) * 0.9 - (0.065 - shiftCut) * 2.1)).toFixed(2);
   }
@@ -8092,7 +8092,7 @@ const CITY_MAP_SRC = "data:image/webp;base64,UklGRjyUAgBXRUJQVlA4IDCUAgAwsAmdASr
       actBtn.onclick = () => {
         if (save.owned.includes(sel.id)) {
           save.activeCar = sel.id;
-          if (typeof getVisuals === "function") {
+          if (typeof getVisuals === "function" && typeof isVisOwned === "function" && isVisOwned(sel.id, "paint", dealerPreviewColor)) {
             const v = getVisuals(sel.id);
             v.paint = dealerPreviewColor;
           }
@@ -8356,10 +8356,19 @@ const CITY_MAP_SRC = "data:image/webp;base64,UklGRjyUAgBXRUJQVlA4IDCUAgAwsAmdASr
     if (!grid) return;
     grid.innerHTML = RIVALS.map((rv, idx) => {
       const carInfo = getCarSpec(rv.id);
-      const src = CAR_SPRITE_DATA[rv.id] ? CAR_SPRITE_DATA[rv.id].src : "";
+      const rvPaint = rv.id === "sti" ? "blue" : rv.id === "mustang" ? "amber" : rv.id === "m3" ? "green" : rv.id === "gt3" ? "white" : "red";
+      const paintHexMap = { blue: "#1d4ed8", amber: "#d97706", green: "#15803d", white: "#e2e8f0", red: "#dc2626" };
+      const thumbUrl = (window.__Car3D && typeof window.__Car3D.renderThumb === "function")
+        ? window.__Car3D.renderThumb(rv.id, { paint: rvPaint }, 260, 130)
+        : "";
+      const fallbackSrc = (!thumbUrl && CAR_SPRITE_DATA[rv.id] && CAR_SPRITE_DATA[rv.id].src) ? CAR_SPRITE_DATA[rv.id].src : "";
+      const finalSrc = thumbUrl || fallbackSrc;
+      const thumbHtml = finalSrc
+        ? `<img src="${finalSrc}" alt="${rv.name}" style="width:100%;height:96px;object-fit:contain;border-radius:8px;background:radial-gradient(ellipse at 50% 65%,rgba(56,189,248,0.14),rgba(10,15,28,0.85));" />`
+        : `<div class="rv-badge-thumb" style="width:100%;height:96px;border-radius:8px;display:flex;align-items:center;justify-content:center;gap:8px;background:radial-gradient(ellipse at 50% 65%,${paintHexMap[rvPaint] || "#38bdf8"}44,rgba(10,15,28,0.92));border:1px solid ${paintHexMap[rvPaint] || "#38bdf8"}66;font-weight:800;font-size:13px;letter-spacing:0.06em;color:#f8fafc;"><span style="width:10px;height:10px;border-radius:50%;background:${paintHexMap[rvPaint] || "#38bdf8"};display:inline-block;"></span>${carInfo.drive} · ${carInfo.baseHp} HP</div>`;
       return `
         <div class="car-card">
-          <img src="${src}" alt="${rv.name}" />
+          ${thumbHtml}
           <div class="cc-head"><span class="cc-name">${rv.name}</span><span class="cc-tag">+$${carInfo.reward.toLocaleString()}</span></div>
           <div class="cc-meta"><span>Target ${rv.targetET.toFixed(2)}s</span><span>${carInfo.drive} · ${carInfo.baseHp} HP</span></div>
           <button class="cc-btn race" data-race-idx="${idx}" type="button">🏁 Race Now</button>
@@ -8481,13 +8490,14 @@ const CITY_MAP_SRC = "data:image/webp;base64,UklGRjyUAgBXRUJQVlA4IDCUAgAwsAmdASr
   }
 
   let arrival3D = null;
+  let arrivalStartAt = 0;
 
   function disposeArrival3D() {
     if (!arrival3D) return;
     try {
       if (arrival3D.scene) {
         arrival3D.scene.traverse((o) => {
-          if (o.geometry) { try { o.geometry.dispose(); } catch (_) {} }
+          if (o.geometry && !(window.__Car3D && window.__Car3D.__sharedRefs && window.__Car3D.__sharedRefs.has(o.geometry))) { try { o.geometry.dispose(); } catch (_) {} }
           if (o.material) {
             const ms = Array.isArray(o.material) ? o.material : [o.material];
             ms.forEach((m) => {
@@ -8515,8 +8525,9 @@ const CITY_MAP_SRC = "data:image/webp;base64,UklGRjyUAgBXRUJQVlA4IDCUAgAwsAmdASr
     arrival3D = null;
   }
 
-  function finishArrival() {
+  function finishArrival(forceSkip) {
     if (arrivalDone) return;
+    if (!forceSkip && arrivalStartAt && (performance.now() - arrivalStartAt) < 350) return;
     arrivalDone = true;
     clearTimeout(arrivalTimer);
     if (arrivalRaf) { cancelAnimationFrame(arrivalRaf); arrivalRaf = null; }
@@ -8539,7 +8550,9 @@ const CITY_MAP_SRC = "data:image/webp;base64,UklGRjyUAgBXRUJQVlA4IDCUAgAwsAmdASr
       return;
     }
     disposeArrival3D();
+    clearTimeout(arrivalTimer);
     arrivalDone = false;
+    arrivalStartAt = performance.now();
     arrivalTarget = dest;
     playArrivalAudio(dest);
 
@@ -8734,7 +8747,13 @@ const CITY_MAP_SRC = "data:image/webp;base64,UklGRjyUAgBXRUJQVlA4IDCUAgAwsAmdASr
         camera.lookAt(0, 0.62, zPos * 0.32 + 0.10);
         camera.updateProjectionMatrix();
 
-        renderer.render(scene, camera);
+        try {
+          renderer.render(scene, camera);
+        } catch (err) {
+          console.warn("[Arrival 3D render err]", err);
+          finishArrival(true);
+          return;
+        }
 
         if (p < 1) {
           arrivalRaf = requestAnimationFrame(renderFrame);
@@ -8751,7 +8770,7 @@ const CITY_MAP_SRC = "data:image/webp;base64,UklGRjyUAgBXRUJQVlA4IDCUAgAwsAmdASr
     arrivalOverlay.addEventListener("touchstart", e => { e.preventDefault(); finishArrival(); }, { passive: false });
   }
   if (btnSkipArrival) {
-    btnSkipArrival.addEventListener("click", e => { e.stopPropagation(); finishArrival(); });
+    btnSkipArrival.addEventListener("click", e => { e.stopPropagation(); finishArrival(true); });
   }
 
   // Wire map pins (with zoom-in arrival cutscene!) & hub back buttons (instant!)
@@ -9211,7 +9230,12 @@ const CITY_MAP_SRC = "data:image/webp;base64,UklGRjyUAgBXRUJQVlA4IDCUAgAwsAmdASr
     }
     if (skipped && ac) startTechnoLoop(0);
     overlay.classList.add("bc-fade-out");
-    setTimeout(() => { overlay.classList.add("bc-hidden"); }, 420);
+    setTimeout(() => {
+      overlay.classList.add("bc-hidden");
+      if (window.__BC3D && typeof window.__BC3D.disposeIntro3D === "function") {
+        window.__BC3D.disposeIntro3D();
+      }
+    }, 420);
   }
 
   // Embedded REAL photorealistic studio cutouts (Kurama S32 BARNEYCORP rear + Police Interceptor rear)
@@ -12181,9 +12205,30 @@ window.__POLY_HAVEN_URLS = window.__POLY_HAVEN_URLS || {
     slot.playerCar.setFlame(st.flame || 0); slot.rivalCar.setFlame(0);
     slot.raceWorld.updateTree(st.treeStage || "idle");
     const camMode = st.camView || "side", aspect = slot.camera.aspect || 1.77;
-    if (camMode === "chase") { slot.camera.fov = 52 + Math.min(14, pv * 0.14); slot.camera.position.set(-2.4, 2.05, px - 6.4 - Math.min(1.2, pv * 0.012)); slot.camera.lookAt(-1.6, 0.92, px + 18); }
-    else if (camMode === "bird") { slot.camera.fov = 48; slot.camera.position.set(0, aspect < 1 ? 28 : 22, px - 6.0); slot.camera.lookAt(0, 0, px + 4.0); }
-    else { const _midZ = px + Math.max(-6, Math.min(8, (rx - px) * 0.35)); const _gap = Math.min(10, Math.abs(rx - px) * 0.55); slot.camera.fov = aspect < 1 ? 66 : 42; slot.camera.position.set((aspect < 1 ? -20.5 : -14.2) - _gap * 0.6, aspect < 1 ? 3.2 : 2.6, _midZ + (aspect < 1 ? 0.8 : 2.6)); slot.camera.lookAt(0, 0.85, _midZ + 0.5); }
+    if (camMode === "chase") {
+      // Aggressive rear 3/4 chase keeping BOTH player (right lane -2.4) & rival (left lane +2.4) in frame from launch
+      const isNarrowC = aspect < 0.75;
+      const isPortC = aspect < 1.0;
+      slot.camera.fov = (isNarrowC ? 66 : (isPortC ? 60 : 52)) + Math.min(10, pv * 0.12);
+      slot.camera.position.set(
+        isNarrowC ? -0.55 : (isPortC ? -1.10 : -1.65),
+        isNarrowC ? 2.35 : (isPortC ? 2.00 : 1.80),
+        px - (isNarrowC ? 12.2 : (isPortC ? 9.6 : 7.8)) - Math.min(1.0, pv * 0.010)
+      );
+      slot.camera.lookAt(isNarrowC ? -0.20 : -0.35, 0.85, px + (isNarrowC ? 14.0 : 16.0));
+    } else if (camMode === "bird") {
+      // Crisp elevated drone angle (11.5–13.5 m) angled slightly behind — zero gantry overlap, player right lane
+      slot.camera.fov = aspect < 1 ? 56 : 46;
+      slot.camera.position.set(0, aspect < 1 ? 13.5 : 11.5, px - (aspect < 1 ? 14.5 : 12.0));
+      slot.camera.lookAt(0, 0.50, px + 9.0);
+    } else {
+      // Crisp tracking 3/4 side view — player locked in near lane (-2.4)
+      const _midZ = px + Math.max(-6, Math.min(8, (rx - px) * 0.35));
+      const _gap = Math.min(10, Math.abs(rx - px) * 0.55);
+      slot.camera.fov = aspect < 1 ? 62 : 42;
+      slot.camera.position.set((aspect < 1 ? -17.5 : -13.0) - _gap * 0.45, aspect < 1 ? 2.55 : 2.15, _midZ - (aspect < 1 ? 2.2 : 1.8));
+      slot.camera.lookAt(0, 0.78, _midZ + 1.8);
+    }
     slot.camera.updateProjectionMatrix();
     slot.renderer.render(slot.raceWorld.scene, slot.camera);
     return true;
@@ -12192,7 +12237,7 @@ window.__POLY_HAVEN_URLS = window.__POLY_HAVEN_URLS || {
   
   // === BULLETPROOF SINGLE-CONTEXT 3D RENDERER (zero mobile WebView context loss!) ===
   let _sharedSlot = null;
-  function getSharedRenderer(W, H) {
+  function getSharedRenderer(W, H, dprCap) {
     if (typeof THREE === "undefined") return null;
     if (!_sharedSlot) {
       const off = document.createElement("canvas");
@@ -12207,7 +12252,7 @@ window.__POLY_HAVEN_URLS = window.__POLY_HAVEN_URLS || {
       const camera = new THREE.PerspectiveCamera(40, W / H, 0.1, 2400);
       _sharedSlot = { canvas: off, renderer, camera, studioScene: null, raceWorld: null, activeSig: "", activeCar: null, playerSig: "", playerCar: null, rivalSig: "", rivalCar: null, _pSpin: 0, _rSpin: 0 };
     }
-    const dpr = Math.min(window.devicePixelRatio || 1, 2.0);
+    const dpr = Math.min(window.devicePixelRatio || 1, dprCap || 2.0);
     const pw = Math.max(2, Math.floor(W * dpr));
     const ph = Math.max(2, Math.floor(H * dpr));
     if (_sharedSlot.canvas.width !== pw || _sharedSlot.canvas.height !== ph) {
@@ -12290,7 +12335,8 @@ window.__POLY_HAVEN_URLS = window.__POLY_HAVEN_URLS || {
     if (typeof THREE === "undefined" || !targetCanvas) return false;
     const W = Math.max(10, targetCanvas.clientWidth || targetCanvas.width || 390);
     const H = Math.max(10, targetCanvas.clientHeight || targetCanvas.height || 500);
-    const slot = getSharedRenderer(W, H);
+    const slot = getSharedRenderer(W, H, 1.5);
+    if (slot && slot.renderer && slot.renderer.shadowMap) slot.renderer.shadowMap.enabled = false;
     if (!slot) return false;
     if (!slot.raceWorld) slot.raceWorld = createRaceWorld(slot.renderer);
     const st = s || {}, pId = st.playerCarId || "golf_r", pVis = st.playerVis || {}, rId = st.rivalCarId || "ctr", rVis = st.rivalVis || { paint: "red" };
@@ -12311,9 +12357,30 @@ window.__POLY_HAVEN_URLS = window.__POLY_HAVEN_URLS || {
     if (slot.rivalCar.setFlame) slot.rivalCar.setFlame(0);
     slot.raceWorld.updateTree(st.treeStage || "idle");
     const camMode = st.camView || "side", aspect = W / H;
-    if (camMode === "chase") { slot.camera.fov = 52 + Math.min(14, pv * 0.14); slot.camera.position.set(-2.4, 2.05, px - 6.4 - Math.min(1.2, pv * 0.012)); slot.camera.lookAt(-1.6, 0.92, px + 18); }
-    else if (camMode === "bird") { slot.camera.fov = 48; slot.camera.position.set(0, aspect < 1 ? 28 : 22, px - 6.0); slot.camera.lookAt(0, 0, px + 4.0); }
-    else { const _midZ = px + Math.max(-6, Math.min(8, (rx - px) * 0.35)); const _gap = Math.min(10, Math.abs(rx - px) * 0.55); slot.camera.fov = aspect < 1 ? 66 : 42; slot.camera.position.set((aspect < 1 ? -20.5 : -14.2) - _gap * 0.6, aspect < 1 ? 3.2 : 2.6, _midZ + (aspect < 1 ? 0.8 : 2.6)); slot.camera.lookAt(0, 0.85, _midZ + 0.5); }
+    if (camMode === "chase") {
+      // Aggressive rear 3/4 chase keeping BOTH player (right lane -2.4) & rival (left lane +2.4) in frame from launch
+      const isNarrowC = aspect < 0.75;
+      const isPortC = aspect < 1.0;
+      slot.camera.fov = (isNarrowC ? 66 : (isPortC ? 60 : 52)) + Math.min(10, pv * 0.12);
+      slot.camera.position.set(
+        isNarrowC ? -0.55 : (isPortC ? -1.10 : -1.65),
+        isNarrowC ? 2.35 : (isPortC ? 2.00 : 1.80),
+        px - (isNarrowC ? 12.2 : (isPortC ? 9.6 : 7.8)) - Math.min(1.0, pv * 0.010)
+      );
+      slot.camera.lookAt(isNarrowC ? -0.20 : -0.35, 0.85, px + (isNarrowC ? 14.0 : 16.0));
+    } else if (camMode === "bird") {
+      // Crisp elevated drone angle (11.5–13.5 m) angled slightly behind — zero gantry overlap, player right lane
+      slot.camera.fov = aspect < 1 ? 56 : 46;
+      slot.camera.position.set(0, aspect < 1 ? 13.5 : 11.5, px - (aspect < 1 ? 14.5 : 12.0));
+      slot.camera.lookAt(0, 0.50, px + 9.0);
+    } else {
+      // Crisp tracking 3/4 side view — player locked in near lane (-2.4)
+      const _midZ = px + Math.max(-6, Math.min(8, (rx - px) * 0.35));
+      const _gap = Math.min(10, Math.abs(rx - px) * 0.55);
+      slot.camera.fov = aspect < 1 ? 62 : 42;
+      slot.camera.position.set((aspect < 1 ? -17.5 : -13.0) - _gap * 0.45, aspect < 1 ? 2.55 : 2.15, _midZ - (aspect < 1 ? 2.2 : 1.8));
+      slot.camera.lookAt(0, 0.78, _midZ + 1.8);
+    }
     slot.camera.updateProjectionMatrix();
     slot.renderer.render(slot.raceWorld.scene, slot.camera);
 
@@ -12379,10 +12446,14 @@ window.__POLY_HAVEN_URLS = window.__POLY_HAVEN_URLS || {
         st360.angle = (st360.angle + st360.vel + 3600) % 360;
         st360.vel *= 0.92;
       }
-      if (window.__Car3D) {
-        window.__Car3D.renderStudio("m360", cv360, st360.carId, st360.vis, {
-          angleDeg: st360.angle, pitchDeg: st360.pitch, zoom: st360.zoom
-        });
+      if (window.__Car3D && typeof window.__Car3D.renderStudio === "function") {
+        try {
+          window.__Car3D.renderStudio("m360", cv360, st360.carId, st360.vis, {
+            angleDeg: st360.angle, pitchDeg: st360.pitch, zoom: st360.zoom
+          });
+        } catch (err) {
+          console.warn("[360 render err]", err);
+        }
       }
       if (degEl) degEl.textContent = Math.round(((st360.angle % 360) + 360) % 360) + "°";
       st360.raf = requestAnimationFrame(render360Loop);
@@ -12661,8 +12732,9 @@ window.__GATE_SYNTHWAVE_SRC = "data:audio/mpeg;base64,SUQzBAAAAAABWVRYWFgAAAASAA
     // Vast shimmering dark midnight bay/river water BELOW the bridge
     const wMaps = makeWaterRippleTex(renderer, 26, 46);
     const waterMat = new THREE.MeshPhysicalMaterial({
-      color: 0x0b1d38, map: wMaps.map, bumpMap: wMaps.bumpMap, bumpScale: 0.09,
-      roughness: 0.16, metalness: 0.62, clearcoat: 0.85, clearcoatRoughness: 0.12, envMapIntensity: 0.95
+      color: 0x12325e, emissive: 0x081a36, emissiveIntensity: 0.55,
+      map: wMaps.map, bumpMap: wMaps.bumpMap, bumpScale: 0.09,
+      roughness: 0.14, metalness: 0.66, clearcoat: 0.90, clearcoatRoughness: 0.10, envMapIntensity: 1.15
     });
     const water = new THREE.Mesh(new THREE.PlaneGeometry(1800, 3000), waterMat);
     water.rotation.x = -Math.PI / 2; water.position.set(0, -4.2, 1000);
@@ -12727,15 +12799,15 @@ window.__GATE_SYNTHWAVE_SRC = "data:audio/mpeg;base64,SUQzBAAAAAABWVRYWFgAAAASAA
     hg.addColorStop(1, "rgba(0,0,0,0)");
     hz.fillStyle = hg; hz.fillRect(0, 0, 256, 128);
     const haze = new THREE.Mesh(
-      new THREE.PlaneGeometry(980, 320),
-      new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(hazeCv), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })
+      new THREE.PlaneGeometry(1180, 380),
+      new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(hazeCv), transparent: true, opacity: 1.0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })
     );
     haze.position.set(0, 110, 1490);
     fallbackGroup.add(haze);
 
     // 3-tier layered realistic midnight city skyline straight ahead
     const _skyAniso = (renderer && renderer.capabilities && renderer.capabilities.getMaxAnisotropy) ? renderer.capabilities.getMaxAnisotropy() : 8;
-    const skyMats = [0, 1, 2].map(v => new THREE.MeshBasicMaterial({ map: makeSkylineTex(v, _skyAniso) }));
+    const skyMats = [0, 1, 2].map(v => new THREE.MeshBasicMaterial({ map: makeSkylineTex(v, _skyAniso), color: 0xf8fbff, fog: false }));
     const beacons = [];
     const bcnGeo = new THREE.SphereGeometry(1.1, 6, 6);
     const bcnMat = new THREE.MeshBasicMaterial({ color: 0xff2b3a });
@@ -12797,9 +12869,9 @@ window.__GATE_SYNTHWAVE_SRC = "data:audio/mpeg;base64,SUQzBAAAAAABWVRYWFgAAAASAA
 
     const scene = new THREE.Scene();
     scene.background = makeNightSky();
-    scene.fog = new THREE.FogExp2(0x060b18, 0.0018);
+    scene.fog = new THREE.FogExp2(0x0b1630, 0.00058);
 
-    scene.add(new THREE.HemisphereLight(0x7aa6e8, 0x0a0f1c, 0.62));
+    scene.add(new THREE.HemisphereLight(0x9bc2ff, 0x0e182e, 0.85));
     const key = new THREE.DirectionalLight(0xe4eeff, 1.15); key.position.set(22, 26, 38); scene.add(key);
     const rim = new THREE.DirectionalLight(0x38bdf8, 1.05); rim.position.set(-24, 14, -22); scene.add(rim);
     const warmPool = new THREE.PointLight(0xffcf99, 2.2, 34, 1.6); warmPool.position.set(0, 7.5, 88); scene.add(warmPool);
@@ -12968,7 +13040,37 @@ window.__GATE_SYNTHWAVE_SRC = "data:audio/mpeg;base64,SUQzBAAAAAABWVRYWFgAAAASAA
     return true;
   }
 
-  global.__BC3D = { renderChaseIntro };
+  function disposeIntro3D() {
+    if (!_slot) return;
+    try {
+      if (_slot.scene) {
+        _slot.scene.traverse((o) => {
+          if (o.geometry && !(global.__Car3D && global.__Car3D.__sharedRefs && global.__Car3D.__sharedRefs.has(o.geometry))) {
+            try { o.geometry.dispose(); } catch (_) {}
+          }
+          if (o.material) {
+            const ms = Array.isArray(o.material) ? o.material : [o.material];
+            ms.forEach((m) => {
+              if (!m || (global.__Car3D && global.__Car3D.__sharedRefs && global.__Car3D.__sharedRefs.has(m))) return;
+              ["map","roughnessMap","metalnessMap","normalMap","emissiveMap","aoMap","bumpMap"].forEach((k) => {
+                if (m[k] && !(global.__Car3D && global.__Car3D.__sharedRefs && global.__Car3D.__sharedRefs.has(m[k]))) {
+                  try { m[k].dispose(); } catch (_) {}
+                }
+              });
+              try { m.dispose(); } catch (_) {}
+            });
+          }
+        });
+      }
+      if (_slot.renderer) {
+        try { _slot.renderer.forceContextLoss(); } catch (_) {}
+        try { _slot.renderer.dispose(); } catch (_) {}
+      }
+    } catch (_) {}
+    _slot = null;
+  }
+
+  global.__BC3D = { renderChaseIntro, disposeIntro3D };
 })(window);
 
 </script>
