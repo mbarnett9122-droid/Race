@@ -11952,7 +11952,7 @@ window.__POLY_HAVEN_URLS = window.__POLY_HAVEN_URLS || {
     const halfSpan = isSideProf ? 3.12 : 1.66;
     const fitDistW = halfSpan / (Math.max(0.42, aspect) * Math.tan((fov * Math.PI) / 360));
     const baseDist = isSideProf
-      ? Math.max(4.9, Math.min(11.2, fitDistW))
+      ? Math.max(4.9, Math.min(20.0, fitDistW))
       : Math.max(aspect < 1.0 ? 5.5 : aspect < 1.35 ? 4.4 : 4.05, Math.min(6.4, fitDistW));
     const dist = baseDist / Math.max(0.55, Math.min(2.2, zoom));
     slot.camera.fov = fov; slot.camera.updateProjectionMatrix();
@@ -12086,12 +12086,12 @@ window.__POLY_HAVEN_URLS = window.__POLY_HAVEN_URLS || {
     const rad = (angDeg * Math.PI) / 180, pRad = (pitchDeg * Math.PI) / 180;
     const aspect = W / H;
     const isSideProf = Math.abs(Math.sin(rad)) < 0.25;
-    const fov = aspect < 1.0 ? 40 : (isSideProf ? 29 : 30);
-    const halfSpan = isSideProf ? 3.12 : 1.62;
-    const fitDistW = halfSpan / (Math.max(0.45, aspect) * Math.tan((fov * Math.PI) / 360));
+    const fov = aspect < 0.75 ? 42 : (aspect < 1.0 ? 40 : (isSideProf ? 29 : 30));
+    const halfSpan = isSideProf ? 2.75 : 1.68;
+    const fitDistW = halfSpan / (Math.max(0.32, aspect) * Math.tan((fov * Math.PI) / 360));
     const baseDist = isSideProf
-      ? Math.max(4.9, Math.min(11.2, fitDistW))
-      : Math.max(aspect < 1.0 ? 5.2 : aspect < 1.35 ? 4.25 : 3.85, Math.min(6.0, fitDistW));
+      ? Math.max(4.9, Math.min(20.0, fitDistW))
+      : Math.max(aspect < 1.0 ? 5.2 : aspect < 1.35 ? 4.25 : 3.85, Math.min(16.0, fitDistW));
     const dist = baseDist / Math.max(0.55, Math.min(2.2, zoom));
     slot.camera.fov = fov;
     slot.camera.updateProjectionMatrix();
@@ -16315,6 +16315,62 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
           if (seenMats.has(m)) continue;
           seenMats.add(m);
           if ("flatShading" in m && m.flatShading) { m.flatShading = false; m.needsUpdate = true; }
+          const isPaintMat = paintNames.has(mn);
+          const isInteriorMat = !isPaintMat && /(interior|cabin|cockpit|seat|dash|dashboard|steering|console|door.?card|roll.?cage|cage|carpet|alcantara|leather|suede|gauge|cluster|speedo|headliner|speakers|caropeeot|kard)/i.test(mn);
+          const isGlassMat = !isPaintMat && /(glass|window|windshield|windscreen|glazing)/i.test(mn);
+          const isBackingOnlyMat = !isPaintMat && !isInteriorMat && !isGlassMat && /(underbody|under_?carriage|chassis|backing|liner|wheel.?well|fender.?liner|inner.?fender|skid|floor.?pan|engine.?bay)/i.test(mn);
+          // Protect ALL interior meshes (seats, dashboard, steering wheel, door cards, console, roll cage): keep DoubleSide, never push back or cull!
+          if (isInteriorMat) {
+            m.side = THREE.DoubleSide;
+            m.polygonOffset = false;
+            m.needsUpdate = true;
+          }
+          // Clean kaze_type_s stock paint: ships with rough=0.74 + baked/mottled baseColorTexture + doubleSided
+          if (glbKey === "kaze_type_s" && isPaintMat) {
+            m.map = null;
+            m.normalMap = null;
+            m.roughnessMap = null;
+            m.aoMap = null;
+            m.color = new THREE.Color(0xf1f3f7);
+            m.roughness = 0.20;
+            m.metalness = 0.28;
+            if ("clearcoat" in m) m.clearcoat = 0.85;
+            if ("clearcoatRoughness" in m) m.clearcoatRoughness = 0.12;
+            m.side = THREE.FrontSide;
+            m.shadowSide = THREE.FrontSide;
+            m.polygonOffset = true;
+            m.polygonOffsetFactor = -1;
+            m.polygonOffsetUnits = -1;
+            m.needsUpdate = true;
+          }
+          // Push coplanar structural backing/underbody/chassis/liner shells slightly back on all double-sided cars (NEVER interior or glass!)
+          if (glbKey !== "kronos_992r" && isBackingOnlyMat) {
+            m.polygonOffset = true;
+            m.polygonOffsetFactor = 1;
+            m.polygonOffsetUnits = 1;
+            m.needsUpdate = true;
+          }
+          // Gentle outer painted shell cleanup on other closed cars (keep kronos_992r DoubleSide for flipped normals)
+          if (glbKey !== "kronos_992r" && glbKey !== "kaze_type_s" && isPaintMat) {
+            if (!m.roughnessMap && typeof m.roughness === "number" && m.roughness < 0.15) {
+              m.roughness = 0.15;
+              m.needsUpdate = true;
+            }
+            if (m.side === THREE.DoubleSide) {
+              m.shadowSide = THREE.FrontSide;
+              m.polygonOffset = true;
+              m.polygonOffsetFactor = -1;
+              m.polygonOffsetUnits = -1;
+              m.needsUpdate = true;
+            }
+          }
+          // Gently soften shiny tire rubber (vortek_r8: tire, kurama_s32: Tyre1Mtl) keeping texture intact; never touches rims/calipers/body
+          if (!isPaintMat && !isInteriorMat && !isGlassMat && (mn === "tire" || mn === "tyre1mtl")) {
+            if (typeof m.roughness === "number" && m.roughness < 0.80) m.roughness = 0.80;
+            if (typeof m.metalness === "number" && m.metalness > 0.05) m.metalness = 0.05;
+            if ("envMapIntensity" in m) m.envMapIntensity = Math.min(m.envMapIntensity ?? 1, 0.45);
+            m.needsUpdate = true;
+          }
           // Gently soften normalScale (no aggressive wiping of real PBR maps!)
           if (m.normalMap && m.normalScale && typeof m.normalScale.multiplyScalar === "function") {
             m.normalScale.multiplyScalar(0.65);
@@ -16343,27 +16399,35 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
         if (isBodyPaintMesh && geo && !seenGeos.has(geo) && geo.attributes && geo.attributes.position && geo.attributes.normal) {
           seenGeos.add(geo);
           const pos = geo.attributes.position, nrm = geo.attributes.normal, cnt = pos.count;
-          if (cnt >= 3 && cnt <= 16000) {
+          if (cnt >= 3 && cnt <= 80000) {
             const buckets = new Map();
+            const Q = 500; // 2 mm spatial hash catches mirrored seam splits cleanly
             for (let i = 0; i < cnt; i++) {
-              const key = Math.round(pos.getX(i) * 1000) + "," + Math.round(pos.getY(i) * 1000) + "," + Math.round(pos.getZ(i) * 1000);
+              const px = pos.getX(i), py = pos.getY(i), pz = pos.getZ(i);
+              const key = Math.round(px * Q) + "," + Math.round(py * Q) + "," + Math.round(pz * Q);
               let arr = buckets.get(key);
               if (!arr) { arr = []; buckets.set(key, arr); }
               arr.push(i);
             }
             const srcN = new Float32Array(nrm.array), outN = nrm.array;
             for (const arr of buckets.values()) {
-              if (arr.length < 2 || arr.length > 16) continue;
+              if (arr.length < 2 || arr.length > 20) continue;
               for (let a = 0; a < arr.length; a++) {
-                const ia = arr[a] * 3, ax = srcN[ia], ay = srcN[ia + 1], az = srcN[ia + 2];
+                const idxA = arr[a];
+                const isSeam = Math.abs(pos.getX(idxA)) < 0.015;
+                const ia = idxA * 3, ax = srcN[ia], ay = srcN[ia + 1], az = srcN[ia + 2];
                 let sx = ax, sy = ay, sz = az, chg = false;
                 for (let b = 0; b < arr.length; b++) {
                   if (a === b) continue;
                   const ib = arr[b] * 3, bx = srcN[ib], by = srcN[ib + 1], bz = srcN[ib + 2];
                   const d = ax * bx + ay * by + az * bz;
-                  if (d >= cosLim && d < 0.9999) { sx += bx; sy += by; sz += bz; chg = true; }
+                  // Use wider angle across exact x=0 centerline seam to kill vertical light/dark split
+                  const lim = isSeam ? 0.45 : cosLim;
+                  if (d >= lim && d < 0.9999) { sx += bx; sy += by; sz += bz; chg = true; }
                 }
-                if (chg) {
+                if (chg || isSeam) {
+                  // On exact x=0 centerline seam vertices, gently snap nx toward 0 for seamless symmetry
+                  if (Math.abs(pos.getX(idxA)) < 0.008 && Math.abs(az) + Math.abs(ay) > 0.25) sx *= 0.15;
                   const len = Math.hypot(sx, sy, sz);
                   if (len > 1e-5) { outN[ia] = sx / len; outN[ia + 1] = sy / len; outN[ia + 2] = sz / len; }
                 }
@@ -16672,6 +16736,13 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
               pm.metalness = Math.max(typeof pm.metalness === "number" ? pm.metalness : 0.38, 0.38);
             }
             pm.envMapIntensity = 1.25;
+            if (glbKey === "kaze_type_s") {
+              pm.side = THREE.FrontSide;
+              pm.shadowSide = THREE.FrontSide;
+              pm.polygonOffset = true;
+              pm.polygonOffsetFactor = -1;
+              pm.polygonOffsetUnits = -1;
+            }
           }
           return pm;
         }
@@ -16702,6 +16773,17 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
         if (glassOverrideMat && WINDOW_INCLUDE_RE.test(matName) && !WINDOW_EXCLUDE_RE.test(matName)) {
           obj.renderOrder = 3;
           return glassOverrideMat;
+        }
+
+        // 2b. Darken boreal_r4t pale shiny gray tire rubber to rich matte rubber (does NOT touch rims/calipers/body!)
+        if (glbKey === "boreal_r4t" && /tireblur/i.test(matName)) {
+          const tm = m.clone();
+          tm.color = new THREE.Color(0x1a1d22);
+          tm.roughness = 0.86;
+          tm.metalness = 0.04;
+          tm.envMapIntensity = 0.45;
+          tm.needsUpdate = true;
+          return tm;
         }
 
         // 3. SAFE rim color swap (handles parent-named atlas rims on vortek_r8 + dedicated rims + shared wheel atlases!)
@@ -17595,6 +17677,133 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
         return out;
       }
 
+      // Exact symmetric vertical FRONT/REAR bumper & hatch twin ribbons (shared Y-slice gating + 6-step bisection!)
+      // Matches exact carCenterX, halfGap & width of makeSymmetricTwinRibbons so stripes wrap cleanly nose-to-tail.
+      // faceSign = -1 for REAR (normal.z <= -0.35, ray from rearZ-1 toward +Z)
+      // faceSign = +1 for FRONT (normal.z >= +0.35, ray from frontZ+1 toward -Z)
+      function makeSymmetricVerticalRibbons(faceSign, halfGap, width, yStart, yEnd, segs, offset, mat, skipYMin, skipYMax) {
+        const originZ = faceSign < 0 ? (fit.rearZ - 1.0) : (fit.frontZ + 1.0);
+        const rayDZ = faceSign < 0 ? 1 : -1;
+
+        function samplePairY(y) {
+          // Leave clean margin around the 3D license plate region
+          if (y >= skipYMin && y <= skipYMax) return null;
+          const xs = [
+            carCenterX - halfGap - width,
+            carCenterX - halfGap - width * 0.5,
+            carCenterX - halfGap,
+            carCenterX + halfGap,
+            carCenterX + halfGap + width * 0.5,
+            carCenterX + halfGap + width
+          ];
+          const hits = [];
+          let minZ = 999, maxZ = -999;
+          for (let k = 0; k < 6; k++) {
+            const h = castNearest(allHitMeshes, xs[k], y, originZ, 0, 0, rayDZ);
+            if (!h || !isPaintMesh(h.object)) return null;
+            const n = getWorldNormal(h);
+            if (n && (n.z * faceSign < 0.35)) return null;
+            if (h.point.z < minZ) minZ = h.point.z;
+            if (h.point.z > maxZ) maxZ = h.point.z;
+            hits.push({ x: xs[k], y, z: h.point.z + faceSign * offset, rawZ: h.point.z, n });
+          }
+          if (maxZ - minZ > 0.12) return null;
+          return {
+            lO: hits[0], lC: hits[1], lI: hits[2],
+            rI: hits[3], rC: hits[4], rO: hits[5],
+            cz: (hits[1].rawZ + hits[4].rawZ) * 0.5,
+            nC: hits[1].n, y
+          };
+        }
+
+        function bisectEdgeY(yValid, yInvalid) {
+          let a = yValid, b = yInvalid, best = samplePairY(yValid);
+          for (let it = 0; it < 6; it++) {
+            const m = (a + b) * 0.5;
+            const s = samplePairY(m);
+            if (s) { a = m; best = s; } else { b = m; }
+          }
+          return best;
+        }
+
+        const raw = [];
+        for (let i = 0; i <= segs; i++) {
+          const y = yStart + (yEnd - yStart) * (i / segs);
+          raw.push({ y, s: samplePairY(y) });
+        }
+
+        const lPos = [], lUv = [], lIdx = [];
+        const rPos = [], rUv = [], rIdx = [];
+        let segRows = [];
+        const ySpan = Math.max(0.001, Math.abs(yEnd - yStart));
+
+        function flushSegY() {
+          if (segRows.length < 2) { segRows = []; return; }
+          for (let i = 0; i < segRows.length; i++) {
+            const cur = segRows[i];
+            const tv = (cur.y - yStart) / ySpan;
+            const lv = lPos.length / 3;
+            lPos.push(cur.lO.x, cur.lO.y, cur.lO.z, cur.lI.x, cur.lI.y, cur.lI.z);
+            lUv.push(0, tv, 1, tv);
+            const rv = rPos.length / 3;
+            rPos.push(cur.rI.x, cur.rI.y, cur.rI.z, cur.rO.x, cur.rO.y, cur.rO.z);
+            rUv.push(0, tv, 1, tv);
+            if (i > 0) {
+              if (faceSign > 0) {
+                lIdx.push(lv - 2, lv - 1, lv, lv - 1, lv + 1, lv);
+                rIdx.push(rv - 2, rv - 1, rv, rv - 1, rv + 1, rv);
+              } else {
+                lIdx.push(lv - 2, lv, lv - 1, lv - 1, lv, lv + 1);
+                rIdx.push(rv - 2, rv, rv - 1, rv - 1, rv, rv + 1);
+              }
+            }
+          }
+          segRows = [];
+        }
+
+        for (let i = 0; i < raw.length; i++) {
+          const cur = raw[i].s;
+          if (!cur) {
+            if (segRows.length > 0) {
+              const last = segRows[segRows.length - 1];
+              const edge = bisectEdgeY(last.y, raw[i].y);
+              if (edge && Math.abs(edge.y - last.y) > 0.0005 && Math.abs(edge.cz - last.cz) < 0.08) segRows.push(edge);
+              flushSegY();
+            }
+            continue;
+          }
+          if (segRows.length === 0 && i > 0 && !raw[i - 1].s) {
+            const edge = bisectEdgeY(cur.y, raw[i - 1].y);
+            if (edge && Math.abs(edge.y - cur.y) > 0.0005 && Math.abs(edge.cz - cur.cz) < 0.08) segRows.push(edge);
+          }
+          if (segRows.length > 0) {
+            const prev = segRows[segRows.length - 1];
+            const normalCont = (!cur.nC || !prev.nC) ? true : (cur.nC.dot(prev.nC) >= 0.85);
+            if (Math.abs(cur.cz - prev.cz) >= 0.08 || !normalCont) {
+              flushSegY();
+            }
+          }
+          segRows.push(cur);
+        }
+        flushSegY();
+
+        const nmBase = faceSign < 0 ? "stripe_rear" : "stripe_front";
+        const out = [];
+        [[lPos, lUv, lIdx, nmBase + "_left"], [rPos, rUv, rIdx, nmBase + "_right"]].forEach(([pos, uv, idx, nm]) => {
+          if (idx.length < 3) return;
+          const g = new THREE.BufferGeometry();
+          g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+          g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+          g.setIndex(idx);
+          g.computeVertexNormals();
+          const mesh = new THREE.Mesh(g, mat);
+          mesh.name = nm;
+          mesh.renderOrder = 3;
+          out.push(mesh);
+        });
+        return out;
+      }
+
       // Build a conforming side-panel grid decal clipped STRICTLY to painted body panels (zero bleed onto glass/seals/arches!)
       function makeSidePaintDecal(side, zCenter, yCenter, widthZ, heightY, segZ, segY, offset, mat, keepUvUpright) {
         const positions = [];
@@ -17847,10 +18056,33 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
       const doorLen = Math.max(0.95, fit.skMaxZ - fit.skMinZ);
 
       // 1. VINYLS & LIVERIES (PAINTED BODY PANELS ONLY — breaks cleanly at every glass/sunroof edge!)
+      // Calibrated per-car front & rear plate pocket heights (in normalized body coordinates)
+      const PLATE_POS_MAP = {
+        vortek_r8:   { rearY: 0.48, frontY: 0.34 },
+        kaze_type_s: { rearY: 0.78, frontY: 0.36 }, // directly over the black hatch license-plate holder!
+        boreal_r4t:  { rearY: 0.72, frontY: 0.36 },
+        valor_gt:    { rearY: 0.70, frontY: 0.36 },
+        aris_r5:     { rearY: 0.72, frontY: 0.38 },
+        bavar_m40c:  { rearY: 0.68, frontY: 0.36 },
+        kurama_s32:  { rearY: 0.66, frontY: 0.34 },
+        kronos_992r: { rearY: 0.56, frontY: 0.34 }
+      };
+      const _pCfg = PLATE_POS_MAP[glbKey] || { rearY: Math.max(0.38, Math.min(0.76, carH * 0.48)), frontY: Math.max(0.28, Math.min(0.44, carH * 0.26)) };
+      const _rPlateHit = castNearest(plateHitMeshes, carCenterX, _pCfg.rearY, fit.rearZ - 0.9, 0, 0, 1);
+      const _rPlateY = _pCfg.rearY;
+      const _fPlateHit = castNearest(plateHitMeshes, carCenterX, _pCfg.frontY, fit.frontZ + 0.9, 0, 0, -1);
+      const _fPlateY = _pCfg.frontY;
+
       if (vinylId === "stripes") {
-        // Shared symmetric Z-gating (180 slices + 6-step boundary bisection) keeps both stripes perfectly even!
-        const ribs = makeSymmetricTwinRibbons(0.078, 0.132, fit.rearZ + 0.12, fit.frontZ - 0.12, 180, 0.008, vMat);
-        ribs.forEach((m) => overlayGrp.add(m));
+        // Top pass (hood, roof header, rear roof/hatch — stops cleanly at windshield, sunroof & rear glass)
+        const topRibs = makeSymmetricTwinRibbons(0.078, 0.132, fit.rearZ + 0.12, fit.frontZ - 0.12, 180, 0.008, vMat);
+        topRibs.forEach((m) => overlayGrp.add(m));
+        // Rear vertical pass (painted rear hatch/trunk & rear bumper — leaves clean margin around license plate)
+        const rearRibs = makeSymmetricVerticalRibbons(-1, 0.078, 0.132, 0.16, carH * 0.88, 100, 0.008, vMat, _rPlateY - 0.088, _rPlateY + 0.088);
+        rearRibs.forEach((m) => overlayGrp.add(m));
+        // Front vertical pass (painted front bumper/nose — leaves clean margin around front license plate)
+        const frontRibs = makeSymmetricVerticalRibbons(1, 0.078, 0.132, 0.14, carH * 0.56, 100, 0.008, vMat, _fPlateY - 0.085, _fPlateY + 0.085);
+        frontRibs.forEach((m) => overlayGrp.add(m));
       } else if (vinylId === "rocker") {
         [-1, 1].forEach((side) => {
           const rk = makeSidePaintDecal(side, doorMidZ, Math.max(0.24, fit.sillY + 0.15), doorLen + 0.12, 0.115, 20, 3, 0.009, vMat, false);
@@ -17922,26 +18154,24 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
           emissive: new THREE.Color(0xffffff), emissiveMap: pTex, emissiveIntensity: 0.18,
           polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3
         });
-        const rHit = castNearest(plateHitMeshes, 0, Math.max(0.32, Math.min(0.62, carH * 0.36)), fit.rearZ - 0.9, 0, 0, 1);
-        const rPlateZ = rHit ? (rHit.point.z - 0.016) : (fit.rearZ - 0.022);
-        const rPlateY = rHit ? rHit.point.y : Math.max(0.36, carH * 0.36);
+        const rPlateZ = _rPlateHit ? (_rPlateHit.point.z - 0.018) : (fit.rearZ - 0.022);
+        const rPlateY = _rPlateY;
         const rPlate = new THREE.Mesh(
           new THREE.BoxGeometry(0.42, 0.132, 0.012),
           [pFrameMat, pFrameMat, pFrameMat, pFrameMat, pFrameMat, pFaceMat]
         );
-        rPlate.position.set(0, rPlateY, rPlateZ);
+        rPlate.position.set(carCenterX, rPlateY, rPlateZ);
         rPlate.name = "rear_license_plate";
         rPlate.renderOrder = 4;
         overlayGrp.add(rPlate);
 
-        const fHit = castNearest(plateHitMeshes, 0, Math.max(0.24, Math.min(0.44, carH * 0.24)), fit.frontZ + 0.9, 0, 0, -1);
-        const fPlateZ = fHit ? (fHit.point.z + 0.016) : (fit.frontZ + 0.022);
-        const fPlateY = fHit ? fHit.point.y : Math.max(0.26, carH * 0.24);
+        const fPlateZ = _fPlateHit ? (_fPlateHit.point.z + 0.018) : (fit.frontZ + 0.022);
+        const fPlateY = _fPlateY;
         const fPlate = new THREE.Mesh(
           new THREE.BoxGeometry(0.40, 0.126, 0.012),
           [pFrameMat, pFrameMat, pFrameMat, pFrameMat, pFaceMat, pFrameMat]
         );
-        fPlate.position.set(0, fPlateY, fPlateZ);
+        fPlate.position.set(carCenterX, fPlateY, fPlateZ);
         fPlate.name = "front_license_plate";
         fPlate.renderOrder = 4;
         overlayGrp.add(fPlate);
