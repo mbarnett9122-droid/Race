@@ -3521,9 +3521,6 @@ button:active, .tog-btn:active, .tab-btn:active, .shop-card:active, .map-node:ac
 <script>
 (() => {
   "use strict";
-
-  // ===================== CONSTANTS & BALANCED RIVALS =====================
-  const QUARTER_MILE = 402.34;
   const RACE_LENGTHS = {
     "1/4": { label: "1/4 MI", meters: 402.34, mult: 1.00 },
     "1/2": { label: "1/2 MI", meters: 804.67, mult: 1.45 },
@@ -3679,16 +3676,6 @@ button:active, .tog-btn:active, .tab-btn:active, .shop-card:active, .map-node:ac
       shifts: [68, 114, 162, 212, 260], vMax: 312
     }
   ];
-
-  const GATE_POS = {
-    0: { x: 50, y: 50, label: "N" },
-    1: { x: 21, y: 22, label: "1" },
-    2: { x: 21, y: 78, label: "2" },
-    3: { x: 50, y: 22, label: "3" },
-    4: { x: 50, y: 78, label: "4" },
-    5: { x: 79, y: 22, label: "5" },
-    6: { x: 79, y: 78, label: "6" }
-  };
 
   // ===================== DOM REFERENCES =====================
   const canvas = document.getElementById("gameCanvas");
@@ -6256,10 +6243,6 @@ const CITY_MAP_SRC = "data:image/webp;base64,UklGRjyUAgBXRUJQVlA4IDCUAgAwsAmdASr
     { id: "ducktail", label: "Carbon Ducktail" },
     { id: "gt",       label: "GT Swan-Neck" }
   ];
-  const KIT_OPTIONS = [
-    { id: "stock", label: "Stock" },
-    { id: "aero",  label: "Carbon Aero Kit" }
-  ];
   const SPLITTER_OPTIONS = [
     { id: "stock",  label: "Stock" },
     { id: "carbon", label: "Carbon Lip" }
@@ -7637,8 +7620,6 @@ const CITY_MAP_SRC = "data:image/webp;base64,UklGRjyUAgBXRUJQVlA4IDCUAgAwsAmdASr
       angle: 0, vel: 0, zoom: 1.0, autoSpin: true,
       dragging: false, lastX: 0, raf: null
     };
-
-    const __sheenMaskCv = document.createElement("canvas");
     function getOrbitFramesList(carId) {
       const sideImg = CAR_IMAGES[carId];
       const o = (window.__ORBIT_FRAMES && window.__ORBIT_FRAMES[carId]) || {};
@@ -9002,7 +8983,6 @@ window.__GATE_SYNTHWAVE_SRC = "data:audio/mpeg;base64,SUQzBAAAAAABWVRYWFgAAAASAA
   let mtpSource = null;
   let mtpDecoding = false;
   let mtpWanted = false;
-  let mtpDuckTimer = null;
 
   function b64ToArrayBuffer(b64) {
     const bin = atob(b64);
@@ -10809,22 +10789,6 @@ window.__POLY_HAVEN_URLS = window.__POLY_HAVEN_URLS || {
     _texCache.asphalt = { map, rough }; return _texCache.asphalt;
   }
 
-  function getGarageFloorTexture() {
-    if (_texCache.garageFloor) return _texCache.garageFloor;
-    const c = document.createElement("canvas"); c.width = 512; c.height = 512;
-    const ctx = c.getContext("2d"); ctx.fillStyle = "#10141c"; ctx.fillRect(0, 0, 512, 512);
-    for (let i = 0; i < 9000; i++) {
-      const v = 14 + Math.floor(Math.random() * 14);
-      ctx.fillStyle = `rgba(${v},${v + 2},${v + 6},0.45)`; ctx.fillRect(Math.random() * 512, Math.random() * 512, 3, 3);
-    }
-    ctx.strokeStyle = "rgba(4,6,10,0.85)"; ctx.lineWidth = 3;
-    ctx.strokeRect(1.5, 1.5, 253, 253); ctx.strokeRect(257.5, 1.5, 253, 253);
-    ctx.strokeRect(1.5, 257.5, 253, 253); ctx.strokeRect(257.5, 257.5, 253, 253);
-    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(6, 6); t.anisotropy = 4;
-    if (THREE.sRGBEncoding) t.encoding = THREE.sRGBEncoding;
-    _texCache.garageFloor = t; return t;
-  }
-
   function getBrakeRotorTexture() {
     if (_texCache.rotor) return _texCache.rotor;
     const c = document.createElement("canvas"); c.width = 256; c.height = 256;
@@ -10990,7 +10954,6 @@ window.__POLY_HAVEN_URLS = window.__POLY_HAVEN_URLS || {
     const halfW = def.width * 0.5;
     const wF = def.wheelZ[0];
     const wR = def.wheelZ[1];
-    const archR = def.wheelR + 0.048;
 
     const positions = [];
     const uvs = [];
@@ -11087,8 +11050,9 @@ window.__POLY_HAVEN_URLS = window.__POLY_HAVEN_URLS || {
         const b = a + stride;
         const c = b + 1;
         const d = a + 1;
-        indices.push(a, d, b);
-        indices.push(d, c, b);
+        // Counter-clockwise from outside so normals face out (the previous order rendered the shell inside-out)
+        indices.push(a, b, d);
+        indices.push(d, b, c);
       }
     }
     const geo = new THREE.BufferGeometry();
@@ -11149,7 +11113,7 @@ window.__POLY_HAVEN_URLS = window.__POLY_HAVEN_URLS || {
     for (let i = 0; i < N_LEN; i++) {
       for (let j = 0; j < N_RING; j++) {
         const a = i * stride + j, b = a + stride, c = b + 1, d = a + 1;
-        indices.push(a, d, b); indices.push(d, c, b);
+        indices.push(a, b, d); indices.push(d, b, c);
       }
     }
     const geo = new THREE.BufferGeometry();
@@ -11212,7 +11176,13 @@ window.__POLY_HAVEN_URLS = window.__POLY_HAVEN_URLS || {
     tireGeo.rotateZ(Math.PI / 2);
     spinGrp.add(new THREE.Mesh(tireGeo, new THREE.MeshStandardMaterial({ color: 0x0f1116, roughness: 0.88, metalness: 0.04 })));
 
-    const rimMat = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(rimHex), metalness: 0.86, roughness: 0.22, clearcoat: 0.85, clearcoatRoughness: 0.10, envMapIntensity: 1.35 });
+    const rimCol = new THREE.Color(rimHex);
+    const rimHexS = (typeof rimHex === "number" ? rimHex.toString(16).padStart(6, "0") : String(rimHex || "")).replace("#", "");
+    const rimSrgb = rimHexS.length === 6 ? [0, 2, 4].map((i) => parseInt(rimHexS.substr(i, 2), 16) / 255) : [0.8, 0.8, 0.8];
+    const rimIsLight = (0.2126 * rimSrgb[0] + 0.7152 * rimSrgb[1] + 0.0722 * rimSrgb[2]) > 0.72;
+    const rimMat = new THREE.MeshPhysicalMaterial({ color: rimCol, metalness: rimIsLight ? 0.22 : 0.86, roughness: rimIsLight ? 0.3 : 0.22, clearcoat: 0.85, clearcoatRoughness: 0.10, envMapIntensity: 1.35 });
+    // Darker shade of the finish for the hub, so the face isn't one flat painted disc
+    const hubMat = new THREE.MeshPhysicalMaterial({ color: rimCol.clone().multiplyScalar(0.42), metalness: 0.9, roughness: 0.32, clearcoat: 0.5, clearcoatRoughness: 0.12, envMapIntensity: 1.1 });
     const barrelGeo = new THREE.CylinderGeometry(rimR, rimR, W * 0.92, 36, 1, true); barrelGeo.rotateZ(Math.PI / 2);
     spinGrp.add(new THREE.Mesh(barrelGeo, rimMat));
     const backGeo = new THREE.CylinderGeometry(rimR * 0.96, rimR * 0.96, W * 0.35, 28); backGeo.rotateZ(Math.PI / 2);
@@ -11233,7 +11203,7 @@ window.__POLY_HAVEN_URLS = window.__POLY_HAVEN_URLS || {
       });
     }
     const hubGeo = new THREE.CylinderGeometry(0.056, 0.068, 0.055, 20); hubGeo.rotateZ(Math.PI / 2);
-    const hub = new THREE.Mesh(hubGeo, rimMat); hub.position.x = isRight ? halfW * 0.66 : -halfW * 0.66; spinGrp.add(hub);
+    const hub = new THREE.Mesh(hubGeo, hubMat); hub.position.x = isRight ? halfW * 0.66 : -halfW * 0.66; spinGrp.add(hub);
     const rotorGeo = new THREE.CylinderGeometry(rimR * 0.78, rimR * 0.78, 0.028, 32); rotorGeo.rotateZ(Math.PI / 2);
     const rotor = new THREE.Mesh(rotorGeo, new THREE.MeshStandardMaterial({ map: getBrakeRotorTexture(), metalness: 0.85, roughness: 0.28 }));
     rotor.position.x = isRight ? halfW * 0.26 : -halfW * 0.26; spinGrp.add(rotor);
@@ -11259,7 +11229,7 @@ window.__POLY_HAVEN_URLS = window.__POLY_HAVEN_URLS || {
 
     const paintMat = v.isPolice
       ? new THREE.MeshPhysicalMaterial({ map: getPoliceLiveryTexture(), metalness: 0.42, roughness: 0.22, clearcoat: 1.0, clearcoatRoughness: 0.06, envMapIntensity: 1.25 })
-      : new THREE.MeshPhysicalMaterial({ color: new THREE.Color(paintHex), metalness: isWhite ? 0.16 : isBlack ? 0.65 : 0.48, roughness: isWhite ? 0.18 : 0.21, clearcoat: 1.0, clearcoatRoughness: 0.055, envMapIntensity: 1.2 });
+      : new THREE.MeshPhysicalMaterial({ color: new THREE.Color(paintHex), metalness: isWhite ? 0.12 : isBlack ? 0.35 : 0.2, roughness: isWhite ? 0.2 : 0.28, clearcoat: 1.0, clearcoatRoughness: 0.09, envMapIntensity: 1.2 });
     const trimBlackMat = new THREE.MeshStandardMaterial({ color: 0x0b0e13, roughness: 0.62, metalness: 0.2 });
     const glossBlackMat = new THREE.MeshPhysicalMaterial({ color: 0x07090d, roughness: 0.14, metalness: 0.6, clearcoat: 0.95, clearcoatRoughness: 0.06 });
     const carbonMat = new THREE.MeshPhysicalMaterial({ map: getCarbonTexture(), color: 0xe2e8f0, roughness: 0.26, metalness: 0.35, clearcoat: 0.95, clearcoatRoughness: 0.10 });
@@ -11274,7 +11244,9 @@ window.__POLY_HAVEN_URLS = window.__POLY_HAVEN_URLS || {
     bodyGroup.add(lowerBody);
 
     // Sculpted wheel-arch fender flares & recessed dark backing discs
-    const flareGeo = new THREE.TorusGeometry(def.wheelR + 0.052, Math.max(0.024, def.wideFenders * 0.62), 12, 28, Math.PI * 0.95);
+    // Tube radius capped so the painted arch clears the tire tread instead of covering it
+    const flareTube = Math.min(0.034, Math.max(0.024, def.wideFenders * 0.62));
+    const flareGeo = new THREE.TorusGeometry(def.wheelR + 0.052, flareTube, 12, 28, Math.PI * 0.95);
     flareGeo.rotateY(Math.PI / 2);
     const backingDiscGeo = new THREE.CircleGeometry(def.wheelR + 0.048, 28);
     const backingMat = new THREE.MeshStandardMaterial({ color: 0x050608, roughness: 0.96, side: THREE.DoubleSide });
@@ -11296,8 +11268,10 @@ window.__POLY_HAVEN_URLS = window.__POLY_HAVEN_URLS || {
     const roofSkinMat = v.isPolice
       ? new THREE.MeshPhysicalMaterial({ color: 0xedf2f7, metalness: 0.16, roughness: 0.22, clearcoat: 1.0, clearcoatRoughness: 0.06 })
       : (v.vinyl === "carbon_roof" ? carbonMat : paintMat);
-    const roofSkin = new THREE.Mesh(createCurvedRoofSkinGeo(def), roofSkinMat);
-    roofSkin.material.side = THREE.DoubleSide;
+    // Own double-sided copy. Setting side on the shared paint material made the body's inner faces render as dark blotches.
+    const roofSkinMatD = roofSkinMat.clone();
+    roofSkinMatD.side = THREE.DoubleSide;
+    const roofSkin = new THREE.Mesh(createCurvedRoofSkinGeo(def), roofSkinMatD);
     bodyGroup.add(roofSkin);
 
     // Rounded wing mirrors
@@ -12270,7 +12244,7 @@ window.__POLY_HAVEN_URLS = window.__POLY_HAVEN_URLS || {
     if (typeof THREE === "undefined" || !targetCanvas) return false;
     const W = Math.max(10, targetCanvas.clientWidth || targetCanvas.width || 360);
     const H = Math.max(10, targetCanvas.clientHeight || targetCanvas.height || 180);
-    const slot = getSharedRenderer(W, H);
+    const slot = getSharedRenderer(W, H, 1.25);
     if (!slot) return false;
     if (!slot.studioScene) slot.studioScene = createStudioScene(slot.renderer);
     const o = opts || {}, sig = visSignature(carId, vis);
@@ -12445,18 +12419,6 @@ window.__POLY_HAVEN_URLS = window.__POLY_HAVEN_URLS || {
 
 /* === UNIFIED 3D WEBGL BRIDGE === */
 (function() {
-  function getOrCreateGLCanvas(baseId, parentEl, zIdx) {
-    const glId = baseId + "_gl3d";
-    let gl = document.getElementById(glId);
-    if (!gl && parentEl) {
-      gl = document.createElement("canvas");
-      gl.id = glId;
-      gl.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;z-index:" + (zIdx || 1) + ";border-radius:inherit;";
-      if (getComputedStyle(parentEl).position === "static") parentEl.style.position = "relative";
-      parentEl.appendChild(gl);
-    }
-    return gl;
-  }
 
   // Override 360° Turntable Modal with TRUE real-time interactive 3D orbit!
   const modal = document.getElementById("modal360");
@@ -12480,10 +12442,19 @@ window.__POLY_HAVEN_URLS = window.__POLY_HAVEN_URLS || {
 
     function render360Loop() {
       if (!st360.open) return;
-      if (st360.autoSpin && !st360.drag) st360.angle = (st360.angle + 0.45) % 360;
+      const nowT = performance.now();
+      // Idle orbit renders ~30 fps; dragging stays at full frame rate
+      if (!st360.drag && st360._lastT && nowT - st360._lastT < 28) {
+        st360.raf = requestAnimationFrame(render360Loop);
+        return;
+      }
+      // Time-based step so spin speed is the same at any frame rate
+      const dtF = st360._lastT ? Math.min(4, (nowT - st360._lastT) / 16.67) : 1;
+      st360._lastT = nowT;
+      if (st360.autoSpin && !st360.drag) st360.angle = (st360.angle + 0.45 * dtF) % 360;
       else if (!st360.drag && Math.abs(st360.vel) > 0.02) {
-        st360.angle = (st360.angle + st360.vel + 3600) % 360;
-        st360.vel *= 0.92;
+        st360.angle = (st360.angle + st360.vel * dtF + 3600) % 360;
+        st360.vel *= Math.pow(0.92, dtF);
       }
       if (window.__Car3D && typeof window.__Car3D.renderStudio === "function") {
         try {
@@ -12501,7 +12472,7 @@ window.__POLY_HAVEN_URLS = window.__POLY_HAVEN_URLS || {
     window.__open360Viewer = function(carId, vis, bayKey) {
       st360.carId = carId || (typeof save !== "undefined" && save.activeCar) || "golf_r";
       st360.vis = vis ? { ...vis } : (typeof getVisuals === "function" ? { ...getVisuals(st360.carId) } : {});
-      st360.zoom = 1.0; st360.vel = 0; st360.pitch = 12; st360.open = true;
+      st360.zoom = 1.0; st360.vel = 0; st360.pitch = 12; st360.open = true; st360._lastT = 0;
       const spec = (window.__Car3D && window.__Car3D.CAR_DEFS[st360.carId]) || { name: st360.carId };
       const bayNames = { bodyshop: "PAINT BOOTH", perfshop: "DYNO BAY", garage: "PRIVATE GARAGE", dealer: "SHOWROOM" };
       if (titleEl) titleEl.innerHTML = spec.name + "<small>" + (bayNames[bayKey] || "3D STUDIO") + " · DRAG TO ORBIT 360°</small>";
@@ -16509,7 +16480,6 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
   const RIM_INCLUDE_RE = /(wheel1a_3d|rim89a|vspecwheel|wheel1a$|wheel2a$|^rimalloy$)/i;
   const CALIPER_INCLUDE_RE = /(calliper.*gloss|calliper.*anodised|callipera_zone|stockcaliper|^brakecaliper$)/i;
   const CALIPER_EXCLUDE_RE = /(badge|disc|rotor)/i;
-  const WHEEL_NODE_RE = /^(tireRubber|rimAlloy|brakeRotor|brakeCaliper)/i;
 
   const _parsed = {};
   const _failed = {};
@@ -17037,7 +17007,6 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
 
     const valorTireMat = new THREE.MeshStandardMaterial({ color: 0x14161a, roughness: 0.88, metalness: 0.02 });
     const valorRimMat = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(rimHex || "#cbd5e1"), roughness: rimHex && v.rim === "black" ? 0.16 : 0.18, metalness: rimHex && v.rim === "white" ? 0.22 : 0.88, clearcoat: 0.45, clearcoatRoughness: 0.10, envMapIntensity: 1.28 });
-    const valorRotorMat = new THREE.MeshStandardMaterial({ color: 0x8e959e, roughness: 0.32, metalness: 0.92, envMapIntensity: 1.15 });
     const valorCalMat = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(calHex || "#dc2626"), roughness: 0.20, metalness: 0.32, clearcoat: 1.0, clearcoatRoughness: 0.08, envMapIntensity: 1.18 });
     const valorGrilleMat = new THREE.MeshStandardMaterial({ color: 0x181b22, roughness: 0.46, metalness: 0.22 });
     const valorTrimMat = new THREE.MeshStandardMaterial({ color: 0x181b22, roughness: 0.45, metalness: 0.20 });
@@ -17882,70 +17851,6 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
         if (!hit || !hit.face || !hit.face.normal) return null;
         normMat.getNormalMatrix(hit.object.matrixWorld);
         return hit.face.normal.clone().applyMatrix3(normMat).normalize();
-      }
-
-      // Build a smooth conforming ribbon projected straight DOWN onto PAINTED body panels ONLY.
-      // Closest hit tests body + glass + sunroof + wipers + trim; ANY non-paint hit breaks the stripe cleanly!
-      function makeTopPaintRibbon(centerX, width, zStart, zEnd, segs, offset, mat) {
-        const half = width * 0.5;
-        const positions = [];
-        const uvs = [];
-        const indices = [];
-        const pts = [];
-        let validRows = 0;
-
-        for (let i = 0; i <= segs; i++) {
-          const t = i / segs;
-          const z = zStart + (zEnd - zStart) * t;
-          const hL = castNearest(allHitMeshes, centerX - half, carH + 1.5, z, 0, -1, 0);
-          const hC = castNearest(allHitMeshes, centerX, carH + 1.5, z, 0, -1, 0);
-          const hR = castNearest(allHitMeshes, centerX + half, carH + 1.5, z, 0, -1, 0);
-          // Strict painted-panel rule: ALL 3 sample hits must be verified painted body panels!
-          if (!hL || !hC || !hR) { pts.push(null); continue; }
-          if (!isPaintMesh(hL.object) || !isPaintMesh(hC.object) || !isPaintMesh(hR.object)) {
-            pts.push(null);
-            continue;
-          }
-          const minY = Math.min(hL.point.y, hC.point.y, hR.point.y);
-          const maxY = Math.max(hL.point.y, hC.point.y, hR.point.y);
-          const nC = getWorldNormal(hC);
-          // Break at sharp vertical bumper walls, vents, or panel creases
-          if (nC && nC.y < 0.35) { pts.push(null); continue; }
-          if (maxY - minY > 0.10 || hC.point.y < 0.38) { pts.push(null); continue; }
-          pts.push({
-            lx: centerX - half, ly: hL.point.y + offset, lz: z,
-            rx: centerX + half, ry: hR.point.y + offset, rz: z,
-            cy: hC.point.y, n: nC, t
-          });
-        }
-
-        let lastRowValid = false;
-        for (let i = 0; i < pts.length; i++) {
-          const cur = pts[i];
-          if (!cur) { lastRowValid = false; continue; }
-          const vIdx = positions.length / 3;
-          positions.push(cur.lx, cur.ly, cur.lz, cur.rx, cur.ry, cur.rz);
-          uvs.push(0, cur.t, 1, cur.t);
-          if (lastRowValid) {
-            const prev = pts[i - 1];
-            const normalCont = (!cur.n || !prev.n) ? true : (cur.n.dot(prev.n) >= 0.88);
-            if (Math.abs(cur.cy - prev.cy) < 0.08 && normalCont) {
-              indices.push(vIdx - 2, vIdx - 1, vIdx);
-              indices.push(vIdx - 1, vIdx + 1, vIdx);
-            }
-          }
-          lastRowValid = true;
-          validRows++;
-        }
-        if (validRows < 2 || indices.length < 3) return null;
-        const g = new THREE.BufferGeometry();
-        g.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-        g.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
-        g.setIndex(indices);
-        g.computeVertexNormals();
-        const mesh = new THREE.Mesh(g, mat);
-        mesh.renderOrder = 3;
-        return mesh;
       }
 
       // Exact symmetric shared-Z-gated twin ribbons (stripes & carbon_roof)
