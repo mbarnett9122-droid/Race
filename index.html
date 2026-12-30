@@ -16970,7 +16970,7 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
       const tv = new THREE.Vector3();
       src.updateMatrixWorld(true);
       src.traverse((o) => {
-        if (!o.isMesh || !o.geometry || !o.geometry.attributes || !o.geometry.attributes.position) return;
+        if (!o.visible || !o.isMesh || !o.geometry || !o.geometry.attributes || !o.geometry.attributes.position) return;
         const ms = Array.isArray(o.material) ? o.material : [o.material];
         const m0 = ms[0]; if (!m0) return;
         const mn = m0.name || "";
@@ -17070,7 +17070,12 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
         const matName = m.name || "";
 
         // Legacy modular toggles (for police_interceptor / future Blender parts)
-        if ((matName === "wing" || n === "wing") && v.wing === "none") obj.visible = false;
+        const hasAftermarketWing = !!(v.wing && v.wing !== "stock");
+        const isStockWingNode =
+          matName === "wing" ||
+          n === "wing" ||
+          /(?:^|[:_\s/])(?:wing0?[a-z]*|spoiler\d*)(?:[:_\s/]|$)/i.test(nodePath);
+        if (isStockWingNode) obj.visible = !hasAftermarketWing;
         if ((matName === "splitter" || n === "splitter") && v.splitter === "none") obj.visible = false;
         if ((matName === "skirts" || n === "skirts") && v.skirts === "none") obj.visible = false;
         if ((matName === "diffuser" || n === "diffuser") && v.diffuser === "none") obj.visible = false;
@@ -17499,7 +17504,7 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
       const tv = new THREE.Vector3();
       src.updateMatrixWorld(true);
       src.traverse((o) => {
-        if (!o.isMesh || !o.geometry || !o.geometry.attributes || !o.geometry.attributes.position) return;
+        if (!o.visible || !o.isMesh || !o.geometry || !o.geometry.attributes || !o.geometry.attributes.position) return;
         const pos = o.geometry.attributes.position;
         const step = Math.max(1, Math.floor(pos.count / 900));
         const mw = o.matrixWorld;
@@ -17561,7 +17566,7 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
       const btv = new THREE.Vector3();
       src.updateMatrixWorld(true);
       src.traverse((o) => {
-        if (!o.isMesh || !o.geometry || !o.geometry.attributes || !o.geometry.attributes.position) return;
+        if (!o.visible || !o.isMesh || !o.geometry || !o.geometry.attributes || !o.geometry.attributes.position) return;
         const pos = o.geometry.attributes.position;
         const mw = o.matrixWorld;
         const step = Math.max(1, Math.floor(pos.count / 900));
