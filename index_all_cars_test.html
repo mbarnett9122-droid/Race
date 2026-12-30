@@ -16561,7 +16561,7 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
             m.metalness = 0.28;
             if ("clearcoat" in m) m.clearcoat = 0.85;
             if ("clearcoatRoughness" in m) m.clearcoatRoughness = 0.12;
-            m.side = THREE.FrontSide;
+            m.side = THREE.DoubleSide;
             m.shadowSide = THREE.FrontSide;
             m.polygonOffset = true;
             m.polygonOffsetFactor = -1;
@@ -16942,7 +16942,7 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
       clearcoatRoughness: 0.06,
       reflectivity: 1.0,
       envMapIntensity: glbKey === "valor_gt" ? 1.38 : 1.28,
-      side: THREE.FrontSide
+      side: (glbKey === "kaze_type_s" || glbKey === "kronos_992r") ? THREE.DoubleSide : THREE.FrontSide
     }) : null;
     if (paintOverrideMat) {
       paintOverrideMat.name = "CarPaint_Override";
@@ -17097,7 +17097,7 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
             }
             pm.envMapIntensity = 1.25;
             if (glbKey === "kaze_type_s") {
-              pm.side = THREE.FrontSide;
+              pm.side = THREE.DoubleSide;
               pm.shadowSide = THREE.FrontSide;
               pm.polygonOffset = true;
               pm.polygonOffsetFactor = -1;
@@ -17241,7 +17241,12 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
         }
 
         // Eliminate z-fighting on opaque exterior panels across all 8 models
-        if (m && !m.transparent && m.side !== THREE.FrontSide && !WINDOW_INCLUDE_RE.test(matName)) {
+        // Keep DoubleSide on windows, interiors, RED_PAINT (lower sill), and kaze_type_s/kronos_992r paint
+        const keepDoubleSide =
+          WINDOW_INCLUDE_RE.test(matName) ||
+          /(interior|cabin|cockpit|seat|dash|dashboard|steering|console|door.?card|roll.?cage|cage|carpet|alcantara|leather|suede|gauge|cluster|speedo|headliner|speakers|caropeeot|kard|red_paint)/i.test(matName) ||
+          ((glbKey === "kaze_type_s" || glbKey === "kronos_992r") && isPaintMaterial(glbKey, matName));
+        if (m && !m.transparent && m.side !== THREE.FrontSide && !keepDoubleSide) {
           const fm = m.clone();
           fm.side = THREE.FrontSide;
           return fm;
