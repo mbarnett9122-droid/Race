@@ -2860,6 +2860,41 @@ button:active, .tog-btn:active, .tab-btn:active, .shop-card:active, .map-node:ac
   user-select: none;
 }
 
+
+/* === FORCED INTRO PRELOAD BAR & LOCKED BUTTON STATE === */
+.bc-enter-btn.is-loading {
+  opacity: 0.62;
+  filter: saturate(0.55) brightness(0.9);
+  cursor: wait;
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.25) !important;
+}
+.bc-preload-track {
+  width: min(260px, 76vw);
+  height: 7px;
+  margin: 10px auto 0;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(56, 189, 248, 0.42);
+  overflow: hidden;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.7);
+}
+.bc-preload-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #00e5ff 0%, #f0abfc 55%, #ff2ea6 100%);
+  transition: width 140ms ease-out;
+  box-shadow: 0 0 10px rgba(0, 229, 255, 0.65);
+}
+.bc-preload-track.bc-pulse {
+  animation: bcBarPulse 240ms ease-out;
+}
+@keyframes bcBarPulse {
+  0% { transform: scale(1); filter: brightness(1); }
+  50% { transform: scale(1.045); filter: brightness(1.45); }
+  100% { transform: scale(1); filter: brightness(1); }
+}
+
 </style>
   <link rel="manifest" href="data:application/manifest+json;base64,eyJuYW1lIjogIjEvNCBNaWxlIHRvIFN1bnJpc2UiLCAic2hvcnRfbmFtZSI6ICJTdW5yaXNlIDEvNCIsICJzdGFydF91cmwiOiAiLiIsICJkaXNwbGF5IjogInN0YW5kYWxvbmUiLCAiYmFja2dyb3VuZF9jb2xvciI6ICIjMDUwNzBkIiwgInRoZW1lX2NvbG9yIjogIiMwNTA3MGQifQ==">
 
@@ -3056,9 +3091,10 @@ button:active, .tog-btn:active, .tab-btn:active, .shop-card:active, .map-node:ac
       </svg>
       <canvas class="sr-wave-canvas" id="srWaveCanvas" width="310" height="44" aria-hidden="true"></canvas>
     </div>
-    <button class="bc-enter-btn sr-enter-glow" id="bcEnterBtn" type="button">Tap to Enter</button>
+    <button class="bc-enter-btn sr-enter-glow is-loading" id="bcEnterBtn" type="button" aria-disabled="true">LOADING…</button>
+    <div class="bc-preload-track" id="bcPreloadTrack"><div class="bc-preload-fill" id="bcPreloadFill"></div></div>
+    <div class="bc-preload-status" id="bcPreloadStatus">INITIALIZING… 0%</div>
     <div class="bc-hint">Sound On Recommended</div>
-    <div class="bc-preload-status" id="bcPreloadStatus">Preparing assets…</div>
   </div>
 </div>
 <div class="app">
@@ -9177,6 +9213,11 @@ window.__GATE_SYNTHWAVE_SRC = "data:audio/mpeg;base64,SUQzBAAAAAABWVRYWFgAAAASAA
   const enterBtn = document.getElementById("bcEnterBtn");
 
   function enterCityMap() {
+    if (!window.__allAssetsReady) {
+      const tr = document.getElementById("bcPreloadTrack");
+      if (tr) { tr.classList.remove("bc-pulse"); void tr.offsetWidth; tr.classList.add("bc-pulse"); }
+      return;
+    }
     if (gateEntered) return;
     gateEntered = true;
     gateActive = false;
@@ -9306,7 +9347,7 @@ window.__GATE_SYNTHWAVE_SRC = "data:audio/mpeg;base64,SUQzBAAAAAABWVRYWFgAAAASAA
     const enterBtn = document.getElementById("bcEnterBtn") || document.querySelector(".bc-enter-btn");
     if (enterBtn && !enterBtn.__gateBound) {
       enterBtn.__gateBound = true;
-      enterBtn.addEventListener("click", () => fadeOutAndStop(420), { capture: true });
+      enterBtn.addEventListener("click", () => { if (window.__allAssetsReady) fadeOutAndStop(420); }, { capture: true });
     }
   };
   if (document.readyState !== "loading") __bindGateEnter();
@@ -12467,7 +12508,7 @@ window.__POLY_HAVEN_URLS = window.__POLY_HAVEN_URLS || {
     return true;
   }
 
-  global.__Car3D = { CAR_DEFS, PAINT_HEX, RIM_HEX, CALIPER_HEX, build3DCar, disposeCar, __sharedRefs: new WeakSet(), renderStudio: renderStudioBlit, renderRace: renderRaceBlit, renderStudioDirect: renderStudio, renderRaceDirect: renderRace };
+  global.__Car3D = { CAR_DEFS, PAINT_HEX, RIM_HEX, CALIPER_HEX, build3DCar, disposeCar, __sharedRefs: new WeakSet(), renderStudio: renderStudioBlit, renderRace: renderRaceBlit, renderStudioDirect: renderStudio, renderRaceDirect: renderRace, prewarmRaceWorld: function() { try { const sl = getSharedRenderer(360, 640, 1.25); if (sl && !sl.raceWorld) sl.raceWorld = createRaceWorld(sl.renderer); return true; } catch (_) { return false; } } };
 })(window);
 
 </script>
@@ -16801,50 +16842,91 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
       });
       return _inflight[key];
     };
-    function setGateStatus(msg) {
+    window.__allAssetsReady = false;
+    function setGateProgress(pct, msg) {
+      const clamped = Math.max(0, Math.min(100, Math.round(pct)));
       const el = document.getElementById("bcPreloadStatus");
       if (el) el.textContent = msg;
+      const fl = document.getElementById("bcPreloadFill");
+      if (fl) fl.style.width = clamped + "%";
     }
-    const totalCars = Math.max(1, orderedKeys.length);
-    let loadedCars = 0;
-    loadFirst.then((okFirst) => {
-      if (okFirst) loadedCars++;
+    function unlockGateReady() {
+      window.__allAssetsReady = true;
+      setGateProgress(100, "READY · 100%");
+      const btn = document.getElementById("bcEnterBtn");
+      if (btn) {
+        btn.classList.remove("is-loading");
+        btn.setAttribute("aria-disabled", "false");
+        btn.textContent = "TAP TO ENTER";
+      }
       _resolveReady(Object.keys(_parsed).length > 0);
       if (typeof global.__onGLBAssetsReady === "function") {
         try { global.__onGLBAssetsReady(); } catch (_) {}
       }
-      if (window.__gateClosed) return;
-      setGateStatus("Loading assets " + loadedCars + "/" + totalCars + "…");
-      // Step 1: Pre-decode all HD PBR WebP environment textures asynchronously while gate is open
-      const envKeys = window.__ENV_TEX ? Object.keys(window.__ENV_TEX) : [];
-      envKeys.forEach((ek) => {
-        if (window.__gateClosed || !window.__getEnvTex) return;
-        try { window.__getEnvTex(ek, 1, 1, ek.endsWith("_bc") || ek.includes("int"), 4); } catch (_) {}
-      });
-      // Step 2: Cooperatively pre-decode remaining car GLBs one at a time ONLY while #bcIntro stays open!
+    }
+    function parseWithRetry(key) {
+      return global.__ensureGLBKey(key).then((ok) => {
+        if (ok) return true;
+        delete _failed[key];
+        return new Promise((r) => setTimeout(() => {
+          global.__ensureGLBKey(key).then(r).catch(() => r(false));
+        }, 120));
+      }).catch(() => false);
+    }
+    const envKeys = window.__ENV_TEX ? Object.keys(window.__ENV_TEX) : [];
+    const totalCars = Math.max(1, orderedKeys.length);
+    const totalSteps = envKeys.length + totalCars + 1;
+    let doneSteps = 0;
+    let loadedCars = 0;
+    function stepPct() { return (doneSteps / Math.max(1, totalSteps)) * 100; }
+
+    loadFirst.then(() => {
+      loadedCars = 1;
+      doneSteps++;
+      setGateProgress(stepPct(), "LOADING 1 / " + totalCars + " CARS · " + Math.round(stepPct()) + "%");
+      let ei = 0;
+      const decodeNextEnv = () => {
+        if (ei >= envKeys.length) {
+          runNextCar();
+          return;
+        }
+        const ek = envKeys[ei++];
+        if (window.__getEnvTex) {
+          try { window.__getEnvTex(ek, 1, 1, ek.endsWith("_bc") || ek.includes("int"), 4); } catch (_) {}
+        }
+        doneSteps++;
+        setGateProgress(stepPct(), "TEXTURES " + ei + " / " + envKeys.length + " · " + Math.round(stepPct()) + "%");
+        requestAnimationFrame(() => setTimeout(decodeNextEnv, 16));
+      };
       let qi = 0;
-      const runNext = () => {
-        if (window.__gateClosed) return;
+      const runNextCar = () => {
         if (qi >= restKeys.length) {
-          setGateStatus("Ready");
+          setGateProgress(96, "PREPARING TRACK · 96%");
+          requestAnimationFrame(() => setTimeout(() => {
+            try {
+              if (global.__Car3D && typeof global.__Car3D.prewarmRaceWorld === "function") {
+                global.__Car3D.prewarmRaceWorld();
+              }
+            } catch (_) {}
+            doneSteps++;
+            unlockGateReady();
+          }, 16));
           return;
         }
         const k = restKeys[qi++];
-        setGateStatus("Loading assets " + loadedCars + "/" + totalCars + "…");
+        setGateProgress(stepPct(), "LOADING " + loadedCars + " / " + totalCars + " CARS · " + Math.round(stepPct()) + "%");
         requestAnimationFrame(() => {
           setTimeout(() => {
-            if (window.__gateClosed) return;
-            global.__ensureGLBKey(k).then((ok) => {
-              if (ok) loadedCars++;
-              if (window.__gateClosed) return;
-              if (qi >= restKeys.length) setGateStatus("Ready");
-              else setGateStatus("Loading assets " + loadedCars + "/" + totalCars + "…");
-              runNext();
+            parseWithRetry(k).then(() => {
+              loadedCars++;
+              doneSteps++;
+              setGateProgress(stepPct(), "LOADING " + loadedCars + " / " + totalCars + " CARS · " + Math.round(stepPct()) + "%");
+              runNextCar();
             });
-          }, 25);
+          }, 16);
         });
       };
-      runNext();
+      decodeNextEnv();
     });
     return readyPromise;
   }
