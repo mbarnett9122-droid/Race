@@ -17564,7 +17564,7 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
           const row = [], vRow = [];
           for (let ix = 0; ix <= segX; ix++) {
             const tx = ix / segX;
-            const x = (0.5 - tx) * stripW; // readable facing forward (+Z)
+            const x = (tx - 0.5) * stripW; // viewer looking from +Z toward -Z: u=0 is -X (left), u=1 is +X (right)
             const h = castNearest(allHitMeshes, x, carH + 1.2, z, 0, -1, 0);
             const ok = !!(h && isGlassMesh(h.object) && h.point.y > carH * 0.68);
             const idx = positions.length / 3;
@@ -17583,6 +17583,7 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
             if (valid[iy][ix] && valid[iy][ix + 1] && valid[iy + 1][ix] && valid[iy + 1][ix + 1]) {
               const a = grid[iy][ix], b = grid[iy][ix + 1];
               const c = grid[iy + 1][ix], d = grid[iy + 1][ix + 1];
+              // Outward-facing CCW winding: (b - a) = +X, (c - a) = +Y/-Z -> cross points outward (+Y/+Z)
               indices.push(a, b, d, a, d, c);
             }
           }
