@@ -17478,6 +17478,123 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
         return mesh;
       }
 
+      // Exact symmetric shared-Z-gated twin ribbons (stripes & carbon_roof)
+      // Guarantees |left.minZ - right.minZ| === 0, |left.maxZ - right.maxZ| === 0, identical vertex counts,
+      // and dead-straight square horizontal start/end edges using 180 slices + 6-step boundary bisection!
+      const carCenterX = (normBox.min.x + normBox.max.x) * 0.5;
+      function makeSymmetricTwinRibbons(halfGap, width, zStart, zEnd, segs, offset, mat) {
+        function samplePair(z) {
+          const xs = [
+            carCenterX - halfGap - width,
+            carCenterX - halfGap - width * 0.5,
+            carCenterX - halfGap,
+            carCenterX + halfGap,
+            carCenterX + halfGap + width * 0.5,
+            carCenterX + halfGap + width
+          ];
+          const hits = [];
+          let minY = 99, maxY = -99;
+          for (let k = 0; k < 6; k++) {
+            const h = castNearest(allHitMeshes, xs[k], carH + 1.5, z, 0, -1, 0);
+            if (!h || !isPaintMesh(h.object) || h.point.y < 0.38) return null;
+            const n = getWorldNormal(h);
+            if (n && n.y < 0.35) return null;
+            if (h.point.y < minY) minY = h.point.y;
+            if (h.point.y > maxY) maxY = h.point.y;
+            hits.push({ x: xs[k], y: h.point.y + offset, z, rawY: h.point.y, n });
+          }
+          if (maxY - minY > 0.10) return null;
+          return {
+            lO: hits[0], lC: hits[1], lI: hits[2],
+            rI: hits[3], rC: hits[4], rO: hits[5],
+            cy: (hits[1].rawY + hits[4].rawY) * 0.5,
+            nC: hits[1].n, z
+          };
+        }
+
+        function bisectEdge(zValid, zInvalid) {
+          let a = zValid, b = zInvalid, best = samplePair(zValid);
+          for (let it = 0; it < 6; it++) {
+            const m = (a + b) * 0.5;
+            const s = samplePair(m);
+            if (s) { a = m; best = s; } else { b = m; }
+          }
+          return best;
+        }
+
+        // First collect raw slices & refine segment start/end boundaries symmetrically
+        const raw = [];
+        for (let i = 0; i <= segs; i++) {
+          const z = zStart + (zEnd - zStart) * (i / segs);
+          raw.push({ z, s: samplePair(z) });
+        }
+
+        const lPos = [], lUv = [], lIdx = [];
+        const rPos = [], rUv = [], rIdx = [];
+        let segRows = [];
+        const zSpan = Math.max(0.001, Math.abs(zEnd - zStart));
+
+        function flushSeg() {
+          if (segRows.length < 2) { segRows = []; return; }
+          for (let i = 0; i < segRows.length; i++) {
+            const cur = segRows[i];
+            const tv = (cur.z - zStart) / zSpan;
+            const lv = lPos.length / 3;
+            lPos.push(cur.lO.x, cur.lO.y, cur.lO.z, cur.lI.x, cur.lI.y, cur.lI.z);
+            lUv.push(0, tv, 1, tv);
+            const rv = rPos.length / 3;
+            rPos.push(cur.rI.x, cur.rI.y, cur.rI.z, cur.rO.x, cur.rO.y, cur.rO.z);
+            rUv.push(0, tv, 1, tv);
+            if (i > 0) {
+              lIdx.push(lv - 2, lv - 1, lv, lv - 1, lv + 1, lv);
+              rIdx.push(rv - 2, rv - 1, rv, rv - 1, rv + 1, rv);
+            }
+          }
+          segRows = [];
+        }
+
+        for (let i = 0; i < raw.length; i++) {
+          const cur = raw[i].s;
+          if (!cur) {
+            if (segRows.length > 0) {
+              const last = segRows[segRows.length - 1];
+              const edge = bisectEdge(last.z, raw[i].z);
+              if (edge && Math.abs(edge.z - last.z) > 0.0005 && Math.abs(edge.cy - last.cy) < 0.08) segRows.push(edge);
+              flushSeg();
+            }
+            continue;
+          }
+          if (segRows.length === 0 && i > 0 && !raw[i - 1].s) {
+            const edge = bisectEdge(cur.z, raw[i - 1].z);
+            if (edge && Math.abs(edge.z - cur.z) > 0.0005 && Math.abs(edge.cy - cur.cy) < 0.08) segRows.push(edge);
+          }
+          if (segRows.length > 0) {
+            const prev = segRows[segRows.length - 1];
+            const normalCont = (!cur.nC || !prev.nC) ? true : (cur.nC.dot(prev.nC) >= 0.88);
+            if (Math.abs(cur.cy - prev.cy) >= 0.08 || !normalCont) {
+              flushSeg();
+            }
+          }
+          segRows.push(cur);
+        }
+        flushSeg();
+
+        const out = [];
+        [[lPos, lUv, lIdx, "stripe_left"], [rPos, rUv, rIdx, "stripe_right"]].forEach(([pos, uv, idx, nm]) => {
+          if (idx.length < 3) return;
+          const g = new THREE.BufferGeometry();
+          g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+          g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+          g.setIndex(idx);
+          g.computeVertexNormals();
+          const mesh = new THREE.Mesh(g, mat);
+          mesh.name = nm;
+          mesh.renderOrder = 3;
+          out.push(mesh);
+        });
+        return out;
+      }
+
       // Build a conforming side-panel grid decal clipped STRICTLY to painted body panels (zero bleed onto glass/seals/arches!)
       function makeSidePaintDecal(side, zCenter, yCenter, widthZ, heightY, segZ, segY, offset, mat, keepUvUpright) {
         const positions = [];
@@ -17731,11 +17848,9 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
 
       // 1. VINYLS & LIVERIES (PAINTED BODY PANELS ONLY — breaks cleanly at every glass/sunroof edge!)
       if (vinylId === "stripes") {
-        // Fine 90-step sampling ensures razor-clean breaks right at hood/windshield/sunroof/rear-window edges
-        [-0.145, 0.145].forEach((sx) => {
-          const rib = makeTopPaintRibbon(sx, 0.132, fit.rearZ + 0.12, fit.frontZ - 0.12, 92, 0.008, vMat);
-          if (rib) overlayGrp.add(rib);
-        });
+        // Shared symmetric Z-gating (180 slices + 6-step boundary bisection) keeps both stripes perfectly even!
+        const ribs = makeSymmetricTwinRibbons(0.078, 0.132, fit.rearZ + 0.12, fit.frontZ - 0.12, 180, 0.008, vMat);
+        ribs.forEach((m) => overlayGrp.add(m));
       } else if (vinylId === "rocker") {
         [-1, 1].forEach((side) => {
           const rk = makeSidePaintDecal(side, doorMidZ, Math.max(0.24, fit.sillY + 0.15), doorLen + 0.12, 0.115, 20, 3, 0.009, vMat, false);
@@ -17755,16 +17870,16 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
           map: glbCarbonTex(), roughness: 0.28, metalness: 0.35, clearcoat: 0.85, clearcoatRoughness: 0.18,
           side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
         });
-        // Split into narrow parallel strips so curved sunroof cutouts break cleanly without spanning across glass!
+        // Symmetric paired strips around carCenterX so left & right roof edges always align evenly!
         const roofW = Math.max(0.86, fit.roofHalfW * 1.65);
-        const stripCount = 10;
-        const sw = roofW / stripCount;
+        const pairCount = 5;
+        const sw = roofW / (pairCount * 2);
         const roofZ0 = isHatch ? (fit.rearZ + 0.24) : (fit.rearZ + carLen * 0.22);
         const roofZ1 = fit.frontZ - carLen * 0.30;
-        for (let si = 0; si < stripCount; si++) {
-          const cx = -roofW * 0.5 + (si + 0.5) * sw;
-          const cap = makeTopPaintRibbon(cx, sw * 1.04, roofZ0, roofZ1, 44, 0.008, cMat);
-          if (cap) overlayGrp.add(cap);
+        for (let pi = 0; pi < pairCount; pi++) {
+          const hGap = pi * sw;
+          const pair = makeSymmetricTwinRibbons(hGap, sw * 1.04, roofZ0, roofZ1, 64, 0.008, cMat);
+          pair.forEach((m) => overlayGrp.add(m));
         }
       } else if (vinylId === "roundel") {
         const rMat = new THREE.MeshBasicMaterial({
