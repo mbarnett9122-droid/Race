@@ -16519,6 +16519,10 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
       envMapIntensity: glbKey === "valor_gt" ? 1.38 : 1.28,
       side: THREE.FrontSide
     }) : null;
+    if (paintOverrideMat) {
+      paintOverrideMat.name = "CarPaint_Override";
+      paintOverrideMat.userData = { __isCarPaint: true };
+    }
 
     const whiteDoorMat = new THREE.MeshPhysicalMaterial({
       color: 0xf1f5f9, metalness: 0.12, roughness: 0.22, clearcoat: 0.90, clearcoatRoughness: 0.10, envMapIntensity: 0.55
@@ -16652,8 +16656,12 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
 
         // 1. SAFE body paint swap ONLY on verified body paint materials (leaves user finish/color choices untouched)
         if (isPaintMaterial(glbKey, matName)) {
+          if (!obj.userData) obj.userData = {};
+          obj.userData.__isPaintedBody = true;
+          obj.userData.__origMatName = matName;
           if (paintOverrideMat) return paintOverrideMat;
           const pm = m.clone();
+          pm.userData = Object.assign({}, pm.userData, { __isCarPaint: true });
           if (pm.isMeshStandardMaterial || pm.isMeshPhysicalMaterial) {
             pm.roughness = Math.min(typeof pm.roughness === "number" ? pm.roughness : 0.19, 0.19);
             pm.clearcoat = 1.0;
@@ -17319,6 +17327,7 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
       const NON_PAINT_BLOCK_RE = /(glass|window|windshield|windscreen|sunroof|moonroof|panoramic|roofglass|pane|glazing|headlight|taillight|light|drl|lens|grille|grill|intake|vent|wiper|mirror|handle|seal|chrome|trim|mould|mold|badge|emblem|logo|pillar|rail|antenna|sharkfin|mudflap|splitter|diffuser|skirt|tire|tyre|rim|wheel|brake|rotor|cal+iper|liner|underside|headliner|interior|dash|seat|carpet|fabric|leather|costura|speaker)/i;
 
       function getMatName(o) {
+        if (o.userData && o.userData.__origMatName) return String(o.userData.__origMatName).toLowerCase();
         const m = Array.isArray(o.material) ? o.material[0] : o.material;
         return ((m && m.name) || "").toLowerCase();
       }
@@ -17347,11 +17356,11 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
       function isPaintMesh(o) {
         const m = Array.isArray(o.material) ? o.material[0] : o.material;
         const mn = getMatName(o);
-        const np = getNodePath(o);
         // Defense-in-depth: NEVER paint-match glass, lights, grilles, vents, wipers, mirrors, handles, seals, trim, badges, pillars, antenna, aero, wheels, brakes, liners, or interior!
-        if (NON_PAINT_BLOCK_RE.test(mn) || NON_PAINT_BLOCK_RE.test(np)) return false;
+        if (NON_PAINT_BLOCK_RE.test(mn)) return false;
         if (m && ((m.transparent && m.opacity < 0.96) || (typeof m.transmission === "number" && m.transmission > 0.05))) return false;
-        if (o.userData && o.userData.__isCarPaint) return true;
+        // Trust explicit tag stamped BEFORE paintOverrideMat replaced the material!
+        if (o.userData && (o.userData.__isPaintedBody || o.userData.__isCarPaint)) return true;
         if (m && m.userData && m.userData.__isCarPaint) return true;
         if (paintMatSet.size > 0 && paintMatSet.has(mn)) return true;
         if (paintMatSet.size > 0) {
@@ -17360,6 +17369,8 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
           }
           return false;
         }
+        const np = getNodePath(o);
+        if (NON_PAINT_BLOCK_RE.test(np)) return false;
         return true;
       }
 
