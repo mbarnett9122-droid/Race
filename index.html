@@ -12218,12 +12218,12 @@ window.__POLY_HAVEN_URLS = window.__POLY_HAVEN_URLS || {
       const _isPortS = aspect < 1;
       const _leadZ = Math.max(-0.4, Math.min(0.6, (rx - px) * 0.04));
       const _trackZ = px + _leadZ;
-      slot.camera.fov = _isPortS ? 60 : 42;
-      const _camX = _isPortS ? -21.5 : -13.8;
-      const _camY = _isPortS ? 2.65 : 2.15;
-      const _camZ = _trackZ + (_isPortS ? 0.2 : -0.4);
+      slot.camera.fov = _isPortS ? 56 : 38;
+      const _camX = _isPortS ? -16.8 : -10.8;
+      const _camY = _isPortS ? 2.25 : 1.88;
+      const _camZ = _trackZ + (_isPortS ? 0.1 : -0.25);
       slot.camera.position.set(_camX, _camY, _camZ);
-      slot.camera.lookAt(-1.2, 0.82, _trackZ + (_isPortS ? 0.85 : 2.1));
+      slot.camera.lookAt(-1.2, 0.78, _trackZ + (_isPortS ? 0.55 : 1.45));
       if (slot.raceWorld.sideSkyGroup && slot.raceWorld.sideSkyMesh) {
         const _rlM = Number(st.raceLengthM) || 402.34;
         const _rlK = (st.raceLengthKey === "1/2" || (_rlM >= 700 && _rlM < 1200)) ? "1/2" : ((st.raceLengthKey === "1" || _rlM >= 1200) ? "1" : "1/4");
@@ -12236,16 +12236,16 @@ window.__POLY_HAVEN_URLS = window.__POLY_HAVEN_URLS || {
           }
         }
         const _prog = Math.max(0, Math.min(1, px / Math.max(1, _rlM)));
-        const _skyW = _isPortS ? 410 : 365;
-        const _skyH = _isPortS ? 76 : 68;
-        const _panSpan = _isPortS ? (_rlK === "1" ? 130 : (_rlK === "1/2" ? 105 : 80)) : (_rlK === "1" ? 72 : (_rlK === "1/2" ? 56 : 42));
+        const _skyW = _isPortS ? 460 : 415;
+        const _skyH = _isPortS ? 85 : 77;
+        const _panSpan = _isPortS ? (_rlK === "1" ? 115 : (_rlK === "1/2" ? 90 : 68)) : (_rlK === "1" ? 64 : (_rlK === "1/2" ? 50 : 38));
         const _panZ = (0.5 - _prog) * _panSpan;
-        slot.raceWorld.sideSkyGroup.position.set(120, 0, _trackZ + _panZ);
+        slot.raceWorld.sideSkyGroup.position.set(72, 0, _trackZ + _panZ);
         slot.raceWorld.sideSkyMesh.scale.set(_skyW, _skyH, 1);
-        slot.raceWorld.sideSkyMesh.position.set(0, -10.5 + _skyH * 0.5, 0);
+        slot.raceWorld.sideSkyMesh.position.set(0, -11.2 + _skyH * 0.5, 0);
         if (slot.raceWorld.sideSkySkirt) {
           slot.raceWorld.sideSkySkirt.scale.set(_skyW + 120, 56, 1);
-          slot.raceWorld.sideSkySkirt.position.set(0, -37.5, -0.5);
+          slot.raceWorld.sideSkySkirt.position.set(0, -38.2, -0.5);
         }
       }
     }
@@ -12433,12 +12433,12 @@ window.__POLY_HAVEN_URLS = window.__POLY_HAVEN_URLS || {
       const _isPortS = aspect < 1;
       const _leadZ = Math.max(-0.4, Math.min(0.6, (rx - px) * 0.04));
       const _trackZ = px + _leadZ;
-      slot.camera.fov = _isPortS ? 60 : 42;
-      const _camX = _isPortS ? -21.5 : -13.8;
-      const _camY = _isPortS ? 2.65 : 2.15;
-      const _camZ = _trackZ + (_isPortS ? 0.2 : -0.4);
+      slot.camera.fov = _isPortS ? 56 : 38;
+      const _camX = _isPortS ? -16.8 : -10.8;
+      const _camY = _isPortS ? 2.25 : 1.88;
+      const _camZ = _trackZ + (_isPortS ? 0.1 : -0.25);
       slot.camera.position.set(_camX, _camY, _camZ);
-      slot.camera.lookAt(-1.2, 0.82, _trackZ + (_isPortS ? 0.85 : 2.1));
+      slot.camera.lookAt(-1.2, 0.78, _trackZ + (_isPortS ? 0.55 : 1.45));
       if (slot.raceWorld.sideSkyGroup && slot.raceWorld.sideSkyMesh) {
         const _rlM = Number(st.raceLengthM) || 402.34;
         const _rlK = (st.raceLengthKey === "1/2" || (_rlM >= 700 && _rlM < 1200)) ? "1/2" : ((st.raceLengthKey === "1" || _rlM >= 1200) ? "1" : "1/4");
@@ -12451,16 +12451,16 @@ window.__POLY_HAVEN_URLS = window.__POLY_HAVEN_URLS || {
           }
         }
         const _prog = Math.max(0, Math.min(1, px / Math.max(1, _rlM)));
-        const _skyW = _isPortS ? 410 : 365;
-        const _skyH = _isPortS ? 76 : 68;
-        const _panSpan = _isPortS ? (_rlK === "1" ? 130 : (_rlK === "1/2" ? 105 : 80)) : (_rlK === "1" ? 72 : (_rlK === "1/2" ? 56 : 42));
+        const _skyW = _isPortS ? 460 : 415;
+        const _skyH = _isPortS ? 85 : 77;
+        const _panSpan = _isPortS ? (_rlK === "1" ? 115 : (_rlK === "1/2" ? 90 : 68)) : (_rlK === "1" ? 64 : (_rlK === "1/2" ? 50 : 38));
         const _panZ = (0.5 - _prog) * _panSpan;
-        slot.raceWorld.sideSkyGroup.position.set(120, 0, _trackZ + _panZ);
+        slot.raceWorld.sideSkyGroup.position.set(72, 0, _trackZ + _panZ);
         slot.raceWorld.sideSkyMesh.scale.set(_skyW, _skyH, 1);
-        slot.raceWorld.sideSkyMesh.position.set(0, -10.5 + _skyH * 0.5, 0);
+        slot.raceWorld.sideSkyMesh.position.set(0, -11.2 + _skyH * 0.5, 0);
         if (slot.raceWorld.sideSkySkirt) {
           slot.raceWorld.sideSkySkirt.scale.set(_skyW + 120, 56, 1);
-          slot.raceWorld.sideSkySkirt.position.set(0, -37.5, -0.5);
+          slot.raceWorld.sideSkySkirt.position.set(0, -38.2, -0.5);
         }
       }
     }
