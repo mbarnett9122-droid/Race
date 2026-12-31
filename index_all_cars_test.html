@@ -17082,9 +17082,9 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
       }
     }
 
-    const valorTireMat = new THREE.MeshStandardMaterial({ color: 0x14161a, roughness: 0.88, metalness: 0.02 });
-    const valorRimMat = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(rimHex || "#cbd5e1"), roughness: rimHex && v.rim === "black" ? 0.16 : 0.18, metalness: rimHex && v.rim === "white" ? 0.22 : 0.88, clearcoat: 0.45, clearcoatRoughness: 0.10, envMapIntensity: 1.28 });
-    const valorCalMat = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(calHex || "#dc2626"), roughness: 0.20, metalness: 0.32, clearcoat: 1.0, clearcoatRoughness: 0.08, envMapIntensity: 1.18 });
+    const valorTireMat = new THREE.MeshStandardMaterial({ name: "TireRubber_Valor", color: 0x14161a, roughness: 0.88, metalness: 0.02 });
+    const valorRimMat = new THREE.MeshPhysicalMaterial({ name: "Wheel_Valor", color: new THREE.Color(rimHex || "#cbd5e1"), roughness: rimHex && v.rim === "black" ? 0.16 : 0.18, metalness: rimHex && v.rim === "white" ? 0.22 : 0.88, clearcoat: 0.45, clearcoatRoughness: 0.10, envMapIntensity: 1.28 });
+    const valorCalMat = new THREE.MeshPhysicalMaterial({ name: "Caliper_Valor", color: new THREE.Color(calHex || "#dc2626"), roughness: 0.20, metalness: 0.32, clearcoat: 1.0, clearcoatRoughness: 0.08, envMapIntensity: 1.18 });
     const valorGrilleMat = new THREE.MeshStandardMaterial({ color: 0x181b22, roughness: 0.46, metalness: 0.22 });
     const valorTrimMat = new THREE.MeshStandardMaterial({ color: 0x181b22, roughness: 0.45, metalness: 0.20 });
     const valorBaseMat = new THREE.MeshStandardMaterial({ color: 0x14171d, roughness: 0.82, metalness: 0.12 });
@@ -17186,6 +17186,8 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
       const nodeIsRim = /(rim_?(fl|fr|rl|rr)|rrim_|tnr_rim|rim[0-9]|ext_rim)/i.test(nodePath) && !/tire|tyre|cal+iper|rotor|disc|logo|badge/i.test(nodePath);
       const nodeIsCaliper = /(ext_brake_.*cal+iper|cal+ipers?)/i.test(nodePath) && !/logo|badge|rotor|disc|tire|tyre/i.test(nodePath);
       const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      if (!obj.userData) obj.userData = {};
+      obj.userData._origMatNames = mats.map(m => (m && m.name) ? m.name : "");
       const outMats = mats.map((m) => {
         if (!m) return m;
         ["map","normalMap","roughnessMap","metalnessMap","emissiveMap","aoMap"].forEach((tk) => { if (m[tk] && m[tk].anisotropy < 8) { m[tk].anisotropy = 8; m[tk].needsUpdate = true; } });
@@ -17334,6 +17336,7 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
         // Complete explicit mapping for ALL 27 valor_gt.glb materials (zero white clay!)
         if (glbKey === "valor_gt") {
           const ml = matName.toLowerCase();
+          if (ml.includes("tire") || ml.includes("tyre")) return valorTireMat;
           if (ml === "wheel1a" || ml === "wheel2a") {
             return (valorWheelRole[ml] === "rim") ? valorRimMat : valorTireMat;
           }
@@ -17375,10 +17378,10 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
 
         // Cross-GLB quality parity: dark matte rubber tires + no chalky white-clay defaults
         if (/tire|tyre|rubber/i.test(matName) && (!m.map || (m.color && (m.color.r * 0.299 + m.color.g * 0.587 + m.color.b * 0.114) > 0.35))) {
-          return new THREE.MeshStandardMaterial({ color: 0x14161a, roughness: 0.88, metalness: 0.02, side: THREE.FrontSide });
+          return new THREE.MeshStandardMaterial({ name: matName, color: 0x14161a, roughness: 0.88, metalness: 0.02, side: THREE.FrontSide });
         }
         if (/rotor|brakedisc/i.test(matName) && !m.map) {
-          return new THREE.MeshStandardMaterial({ color: 0x8e959e, roughness: 0.35, metalness: 0.90, side: THREE.FrontSide });
+          return new THREE.MeshStandardMaterial({ name: matName, color: 0x8e959e, roughness: 0.35, metalness: 0.90, side: THREE.FrontSide });
         }
         if (!m.map && m.color && !WINDOW_EXCLUDE_RE.test(matName) && !RIM_INCLUDE_RE.test(matName) && !CALIPER_INCLUDE_RE.test(matName) && !/(mirror|chrome|silver|badge|logo|light|lamp|plate)/i.test(matName)) {
           const lum = m.color.r * 0.299 + m.color.g * 0.587 + m.color.b * 0.114;
@@ -17426,8 +17429,9 @@ window.__onGLBAssetsReady = function(){ try { if (window.__Car3D && window.__Car
         if (!o.isMesh || !o.visible || !o.geometry || !o.geometry.attributes || !o.geometry.attributes.position) return;
         const ms = Array.isArray(o.material) ? o.material : [o.material];
         const mNames = ms.map(m => (m && m.name) ? m.name : "").join(" ");
+        const origNames = (o.userData && Array.isArray(o.userData._origMatNames)) ? o.userData._origMatNames.join(" ") : "";
         const path = getNodePath(o);
-        const combo = path + " " + mNames;
+        const combo = path + " " + mNames + " " + origNames;
 
         // Check caliper first so stationary calipers stay in wheelGroup (y=0) without spinning!
         if (CAL_ONLY_RE.test(combo) && !CAL_SKIP_RE.test(combo)) {
