@@ -3558,6 +3558,7 @@ button:active, .tog-btn:active, .tab-btn:active, .shop-card:active, .map-node:ac
   const ALL_RIVALS = [
     {
       id: "ctr",
+      tier: 1,
       name: "2021 Kaze Type-S",
       short: "Type-S",
       type: "hatch_wing",
@@ -3566,15 +3567,16 @@ button:active, .tog-btn:active, .tab-btn:active, .shop-card:active, .map-node:ac
       colorLight: "#f87171",
       wheelColor: "#14161c",
       caliperColor: "#ef4444",
-      targetET: 13.81,
+      targetET: 13.80,
       baseRT: 0.38,
       mass: 1420,
-      fLow: 8400, fMid: 6500, fHigh: 4550,
-      gripG: 0.60, cdA: 0.63, shiftCut: 0.16,
-      shifts: [58, 99, 145]
+      fLow: 7800, fMid: 6200, fHigh: 4550,
+      gripG: 0.56, cdA: 0.61, shiftCut: 0.16,
+      shifts: [58, 99, 145, 192, 238], vMax: 272
     },
     {
       id: "sti",
+      tier: 2,
       name: "2021 Boreal R4-T",
       short: "R4-T",
       type: "sedan_wing",
@@ -3583,100 +3585,16 @@ button:active, .tog-btn:active, .tab-btn:active, .shop-card:active, .map-node:ac
       colorLight: "#5b8ef5",
       wheelColor: "#c59b27",
       caliperColor: "#a3e635",
-      targetET: 13.51,
+      targetET: 13.17,
       baseRT: 0.33,
-      mass: 1560,
-      fLow: 9800, fMid: 7200, fHigh: 4850,
-      gripG: 0.74, cdA: 0.65, shiftCut: 0.15,
-      shifts: [56, 97, 143, 188, 228], vMax: 256
-    },
-    {
-      id: "mustang",
-      name: "2021 Valor GT 5.0",
-      short: "GT 5.0",
-      type: "coupe",
-      color: "#475161",
-      colorDark: "#1d222b",
-      colorLight: "#94a3b8",
-      wheelColor: "#cfd6e0",
-      caliperColor: "#64748b",
-      targetET: 12.90,
-      baseRT: 0.28,
-      mass: 1710,
-      fLow: 11200, fMid: 9200, fHigh: 6400,
-      gripG: 0.72, cdA: 0.65, shiftCut: 0.13,
-      shifts: [68, 112, 160, 206, 250], vMax: 274
-    },
-    {
-      id: "rs3",
-      name: "2022 Aris R5",
-      short: "R5",
-      type: "sedan_rs",
-      color: "#7f8896",
-      colorDark: "#383e48",
-      colorLight: "#d1d7e0",
-      wheelColor: "#141820",
-      caliperColor: "#dc2626",
-      targetET: 12.40,
-      baseRT: 0.23,
-      mass: 1590,
-      fLow: 11600, fMid: 8900, fHigh: 5850,
-      gripG: 0.86, cdA: 0.58, shiftCut: 0.09,
-      shifts: [60, 103, 150, 198, 244], vMax: 280
-    },
-    {
-      id: "m3",
-      name: "2023 Bavar M40C",
-      short: "M40C",
-      type: "sedan",
-      color: "#0f766e",
-      colorDark: "#0a3b37",
-      colorLight: "#34d399",
-      wheelColor: "#14161c",
-      caliperColor: "#eab308",
-      targetET: 12.43,
-      baseRT: 0.22,
-      mass: 1730,
-      fLow: 11900, fMid: 10100, fHigh: 7100,
-      gripG: 0.82, cdA: 0.60, shiftCut: 0.08,
-      shifts: [64, 108, 156, 204, 248], vMax: 286
-    },
-    {
-      id: "gtr",
-      name: "1993 Kurama S32",
-      short: "S32",
-      type: "coupe",
-      color: "#5c636e",
-      colorDark: "#2c3138",
-      colorLight: "#aeb6c2",
-      wheelColor: "#3a3f47",
-      caliperColor: "#cbd5e1",
-      targetET: 12.01,
-      baseRT: 0.22,
-      mass: 1430,
-      fLow: 11100, fMid: 8900, fHigh: 6150,
-      gripG: 0.89, cdA: 0.62, shiftCut: 0.10,
-      shifts: [58, 102, 148, 192, 236], vMax: 272
-    },
-    {
-      id: "gt3",
-      name: "2023 Kronos 992-R",
-      short: "992-R",
-      type: "coupe",
-      color: "#0284c7",
-      colorDark: "#074266",
-      colorLight: "#38bdf8",
-      wheelColor: "#181a20",
-      caliperColor: "#facc15",
-      targetET: 11.15,
-      baseRT: 0.18,
-      mass: 1435,
-      fLow: 12800, fMid: 10400, fHigh: 7500,
-      gripG: 0.96, cdA: 0.55, shiftCut: 0.05,
-      shifts: [68, 114, 162, 212, 260], vMax: 312
+      mass: 1565,
+      fLow: 9850, fMid: 7200, fHigh: 4850,
+      gripG: 0.76, cdA: 0.65, shiftCut: 0.14,
+      shifts: [56, 97, 143, 188, 228], vMax: 255
     },
     {
       id: "golf_r",
+      tier: 2,
       name: "2021 Vortek R8 Hatch",
       short: "R8",
       type: "hatch",
@@ -3685,12 +3603,102 @@ button:active, .tog-btn:active, .tab-btn:active, .shop-card:active, .map-node:ac
       colorLight: "#60a5fa",
       wheelColor: "#cbd5e1",
       caliperColor: "#2563eb",
-      targetET: 12.95,
-      baseRT: 0.27,
-      mass: 1620,
-      fLow: 10900, fMid: 8100, fHigh: 5250,
-      gripG: 0.88, cdA: 0.62, shiftCut: 0.08,
-      shifts: [58, 99, 146, 192, 236], vMax: 270
+      targetET: 12.76,
+      baseRT: 0.28,
+      mass: 1550,
+      fLow: 10300, fMid: 7600, fHigh: 5100,
+      gripG: 0.84, cdA: 0.61, shiftCut: 0.08,
+      shifts: [58, 99, 146, 192, 236], vMax: 265
+    },
+    {
+      id: "mustang",
+      tier: 3,
+      name: "2021 Valor GT 5.0",
+      short: "GT 5.0",
+      type: "coupe",
+      color: "#475161",
+      colorDark: "#1d222b",
+      colorLight: "#94a3b8",
+      wheelColor: "#cfd6e0",
+      caliperColor: "#64748b",
+      targetET: 12.15,
+      baseRT: 0.26,
+      mass: 1710,
+      fLow: 11900, fMid: 10200, fHigh: 7500,
+      gripG: 0.78, cdA: 0.63, shiftCut: 0.11,
+      shifts: [68, 112, 160, 206, 250], vMax: 290
+    },
+    {
+      id: "rs3",
+      tier: 3,
+      name: "2022 Aris R5",
+      short: "R5",
+      type: "sedan_rs",
+      color: "#7f8896",
+      colorDark: "#383e48",
+      colorLight: "#d1d7e0",
+      wheelColor: "#141820",
+      caliperColor: "#dc2626",
+      targetET: 11.79,
+      baseRT: 0.23,
+      mass: 1710,
+      fLow: 13350, fMid: 10200, fHigh: 7100,
+      gripG: 0.91, cdA: 0.58, shiftCut: 0.08,
+      shifts: [60, 103, 150, 198, 244], vMax: 280
+    },
+    {
+      id: "m3",
+      tier: 3,
+      name: "2023 Bavar M40C",
+      short: "M40C",
+      type: "sedan",
+      color: "#0f766e",
+      colorDark: "#0a3b37",
+      colorLight: "#34d399",
+      wheelColor: "#14161c",
+      caliperColor: "#eab308",
+      targetET: 11.44,
+      baseRT: 0.21,
+      mass: 1725,
+      fLow: 13850, fMid: 11500, fHigh: 8400,
+      gripG: 0.86, cdA: 0.59, shiftCut: 0.07,
+      shifts: [64, 108, 156, 204, 248], vMax: 290
+    },
+    {
+      id: "gtr",
+      tier: 4,
+      name: "1993 Kurama S32",
+      short: "S32",
+      type: "coupe",
+      color: "#5c636e",
+      colorDark: "#2c3138",
+      colorLight: "#aeb6c2",
+      wheelColor: "#3a3f47",
+      caliperColor: "#cbd5e1",
+      targetET: 11.09,
+      baseRT: 0.20,
+      mass: 1430,
+      fLow: 12700, fMid: 10200, fHigh: 7450,
+      gripG: 0.93, cdA: 0.60, shiftCut: 0.09,
+      shifts: [58, 102, 148, 192, 236], vMax: 305
+    },
+    {
+      id: "gt3",
+      tier: 4,
+      name: "2023 Kronos 992-R",
+      short: "992-R",
+      type: "coupe",
+      color: "#0284c7",
+      colorDark: "#074266",
+      colorLight: "#38bdf8",
+      wheelColor: "#181a20",
+      caliperColor: "#facc15",
+      targetET: 10.61,
+      baseRT: 0.17,
+      mass: 1435,
+      fLow: 13750, fMid: 11250, fHigh: 8400,
+      gripG: 0.97, cdA: 0.54, shiftCut: 0.05,
+      shifts: [68, 114, 162, 212, 260], vMax: 318
     }
   ].sort((a, b) => b.targetET - a.targetET);
   let RIVALS = ALL_RIVALS.filter((r) => r.id !== "golf_r");
@@ -4669,9 +4677,13 @@ button:active, .tog-btn:active, .tab-btn:active, .shop-card:active, .map-node:ac
         let fw = (engTq * ratio * PLAYER_SPEC.drivetrainEff) / PLAYER_SPEC.wheelRadius;
         fw = Math.min(fw, pMass * 9.81 * pGrip);
         const acc = (fw - 0.5 * 1.225 * PLAYER_SPEC.cdA * player.v * player.v - PLAYER_SPEC.crr * pMass * 9.81) / pMass;
-        player.a = acc;
+        const _pVMaxMs = ((__ps && __ps.vMax) ? __ps.vMax : 280) / 3.6;
+        const _pAccEff = (player.v > _pVMaxMs * 0.94 && acc > 0)
+          ? acc * Math.max(0, 1 - (player.v - _pVMaxMs * 0.94) / (_pVMaxMs * 0.08))
+          : acc;
+        player.a = _pAccEff;
         const _pPrevX = player.x;
-        player.v = Math.max(0, player.v + acc * dt);
+        player.v = Math.min(_pVMaxMs, Math.max(0, player.v + _pAccEff * dt));
         player.x += player.v * dt;
         player.wheelAngle += (player.v * dt) / PLAYER_SPEC.wheelRadius;
 
@@ -4716,8 +4728,12 @@ button:active, .tog-btn:active, .tab-btn:active, .shop-card:active, .map-node:ac
         if (rival.shiftTimer > 0) fw *= 0.14;
         if (rKmh < 70) fw = Math.min(fw, rv.gripG * rv.mass * 9.81);
         const accR = (fw - 0.5 * 1.225 * rv.cdA * rival.v * rival.v - 0.012 * rv.mass * 9.81) / rv.mass;
+        const _rVMaxMs = (rv.vMax || 280) / 3.6;
+        const _rAccEff = (rival.v > _rVMaxMs * 0.94 && accR > 0)
+          ? accR * Math.max(0, 1 - (rival.v - _rVMaxMs * 0.94) / (_rVMaxMs * 0.08))
+          : accR;
         const _rPrevX = rival.x;
-        rival.v = Math.max(0, rival.v + accR * dt);
+        rival.v = Math.min(_rVMaxMs, Math.max(0, rival.v + _rAccEff * dt));
         rival.x += rival.v * dt;
         rival.wheelAngle += (rival.v * dt) / 0.325;
         rival.pitch += (Math.min(0.042, Math.max(-0.02, accR * 0.005)) - rival.pitch) * Math.min(1, dt * 8.5);
@@ -6244,15 +6260,16 @@ const CITY_MAP_SRC = "data:image/webp;base64,UklGRjyUAgBXRUJQVlA4IDCUAgAwsAmdASr
   // =========================================================================
   const SAVE_KEY = "golfR_nightStrip_v1_ALLCARS_TEST";
 
+  const TIER_UPGRADE_SCALE = { 1: 0.48, 2: 0.62, 3: 0.78, 4: 1.00 };
   const CAR_CATALOG = [
-    { id: "golf_r",  name: "2021 Vortek R8 Hatch",       short: "R8",  drive: "AWD", price: 0,      baseHp: 315, baseMass: 1620, baseBoost: 1.45, baseGrip: 0.96, baseShift: 0.045, reward: 1500 },
-    { id: "ctr",     name: "2021 Kaze Type-S",    short: "Type-S",  drive: "FWD", price: 18500,  baseHp: 306, baseMass: 1420, baseBoost: 1.38, baseGrip: 0.78, baseShift: 0.085, reward: 2200 },
-    { id: "sti",     name: "2021 Boreal R4-T",        short: "R4-T",     drive: "AWD", price: 24000,  baseHp: 310, baseMass: 1560, baseBoost: 1.42, baseGrip: 0.88, baseShift: 0.085, reward: 3000 },
-    { id: "mustang", name: "2021 Valor GT 5.0",       short: "GT 5.0",      drive: "RWD", price: 29500,  baseHp: 460, baseMass: 1710, baseBoost: 0.00, baseGrip: 0.82, baseShift: 0.075, reward: 4200 },
-    { id: "rs3",     name: "2021 Aris R5",         short: "R5",     drive: "AWD", price: 42000,  baseHp: 401, baseMass: 1590, baseBoost: 1.60, baseGrip: 0.92, baseShift: 0.055, reward: 5500 },
-    { id: "m3",      name: "2021 Bavar M40C",     short: "M40C",      drive: "RWD", price: 58000,  baseHp: 503, baseMass: 1730, baseBoost: 1.55, baseGrip: 0.86, baseShift: 0.055, reward: 7500 },
-    { id: "gtr",     name: "1993 Kurama S32", short: "S32", drive: "AWD", price: 78000,  baseHp: 280, baseMass: 1430, baseBoost: 1.05, baseGrip: 0.94, baseShift: 0.085, reward: 9500 },
-    { id: "gt3",     name: "2021 Kronos 992-R", short: "992-R",     drive: "RWD", price: 118000, baseHp: 502, baseMass: 1435, baseBoost: 0.00, baseGrip: 0.96, baseShift: 0.040, reward: 12000 }
+    { id: "ctr",     tier: 1, name: "2021 Kaze Type-S",      short: "Type-S", drive: "FWD", price: 18500,  baseHp: 306, baseMass: 1420, baseBoost: 1.38, baseGrip: 0.74, baseShift: 0.088, baseVMax: 272, reward: 2200 },
+    { id: "sti",     tier: 2, name: "2021 Boreal R4-T",      short: "R4-T",   drive: "AWD", price: 24000,  baseHp: 310, baseMass: 1565, baseBoost: 1.42, baseGrip: 0.88, baseShift: 0.082, baseVMax: 255, reward: 3000 },
+    { id: "golf_r",  tier: 2, name: "2021 Vortek R8 Hatch",  short: "R8",     drive: "AWD", price: 0,      baseHp: 315, baseMass: 1550, baseBoost: 1.45, baseGrip: 0.92, baseShift: 0.048, baseVMax: 265, reward: 1500 },
+    { id: "mustang", tier: 3, name: "2021 Valor GT 5.0",     short: "GT 5.0", drive: "RWD", price: 29500,  baseHp: 460, baseMass: 1710, baseBoost: 0.00, baseGrip: 0.82, baseShift: 0.068, baseVMax: 290, reward: 4200 },
+    { id: "rs3",     tier: 3, name: "2022 Aris R5",          short: "R5",     drive: "AWD", price: 42000,  baseHp: 444, baseMass: 1710, baseBoost: 1.60, baseGrip: 0.94, baseShift: 0.052, baseVMax: 280, reward: 5500 },
+    { id: "m3",      tier: 3, name: "2023 Bavar M40C",       short: "M40C",   drive: "RWD", price: 58000,  baseHp: 503, baseMass: 1725, baseBoost: 1.55, baseGrip: 0.88, baseShift: 0.050, baseVMax: 290, reward: 7500 },
+    { id: "gtr",     tier: 4, name: "1993 Kurama S32",       short: "S32",    drive: "AWD", price: 78000,  baseHp: 420, baseMass: 1430, baseBoost: 1.35, baseGrip: 0.96, baseShift: 0.068, baseVMax: 305, reward: 9500 },
+    { id: "gt3",     tier: 4, name: "2023 Kronos 992-R",     short: "992-R",  drive: "RWD", price: 118000, baseHp: 502, baseMass: 1435, baseBoost: 0.00, baseGrip: 0.98, baseShift: 0.038, baseVMax: 318, reward: 12000 }
   ];
 
   const PERF_PARTS = [
@@ -6566,6 +6583,10 @@ const CITY_MAP_SRC = "data:image/webp;base64,UklGRjyUAgBXRUJQVlA4IDCUAgAwsAmdASr
   function computeCarStats(id) {
     const base = getCarSpec(id);
     const up = getUpgrades(id);
+    const tier = base.tier || 1;
+    const hpScale = (typeof TIER_UPGRADE_SCALE !== "undefined" && TIER_UPGRADE_SCALE[tier]) ? TIER_UPGRADE_SCALE[tier] : 1.0;
+    const massScale = 0.70 + 0.30 * hpScale;
+    const gripScale = 0.75 + 0.25 * hpScale;
     let hp = base.baseHp;
     let boost = base.baseBoost;
     let mass = base.baseMass;
@@ -6573,20 +6594,21 @@ const CITY_MAP_SRC = "data:image/webp;base64,UklGRjyUAgBXRUJQVlA4IDCUAgAwsAmdASr
     let shiftCut = base.baseShift;
     PERF_PARTS.forEach(p => {
       const lvl = Math.max(0, Math.min(3, up[p.id] || 0));
-      if (p.hp) hp += p.hp[lvl];
-      if (p.boost && base.baseBoost > 0) boost += p.boost[lvl];
-      else if (p.boost && lvl > 0 && p.id === "turbo") boost = p.boost[lvl];
-      if (p.mass) mass += p.mass[lvl];
-      if (p.grip) gripG += p.grip[lvl];
+      if (p.hp) hp += p.hp[lvl] * hpScale;
+      if (p.boost && base.baseBoost > 0) boost += p.boost[lvl] * (0.65 + 0.35 * hpScale);
+      else if (p.boost && lvl > 0 && p.id === "turbo") boost = p.boost[lvl] * (0.65 + 0.35 * hpScale);
+      if (p.mass) mass += p.mass[lvl] * massScale;
+      if (p.grip) gripG += p.grip[lvl] * gripScale;
       if (p.shift) shiftCut += p.shift[lvl];
     });
     mass = Math.max(1080, mass);
     shiftCut = Math.max(0.025, shiftCut);
     const tqMul = hp / 315;
-    // Fast realistic 1/4-mile ET estimate from power-to-weight + grip
+    const vMax = Math.round((base.baseVMax || 270) + (hp - base.baseHp) * 0.065 + (tier * (hp > base.baseHp + 20 ? 2 : 0)));
+    // Realistic 1/4-mile ET estimate from power-to-weight + grip + shift cut
     const pw = hp / (mass * 2.20462); // hp per lb
-    const estET = Math.max(8.2, Math.min(15.2, 5.825 / Math.pow(pw, 1/3) + (1.0 - gripG) * 0.9 - (0.065 - shiftCut) * 2.1));
-    return { hp: Math.round(hp), mass: Math.round(mass), boost: +boost.toFixed(2), gripG: +gripG.toFixed(2), shiftCut: +shiftCut.toFixed(3), tqMul, estET: +estET.toFixed(2), drive: base.drive };
+    const estET = Math.max(7.6, Math.min(15.2, 5.825 / Math.pow(pw, 1/3) + (1.0 - gripG) * 0.9 - (0.065 - shiftCut) * 2.1));
+    return { hp: Math.round(hp), mass: Math.round(mass), boost: +boost.toFixed(2), gripG: +gripG.toFixed(2), shiftCut: +shiftCut.toFixed(3), tqMul, estET: +estET.toFixed(2), vMax, tier, drive: base.drive };
   }
 
   // Expose live hooks for the drag race canvas & physics loop
@@ -8055,7 +8077,7 @@ const CITY_MAP_SRC = "data:image/webp;base64,UklGRjyUAgBXRUJQVlA4IDCUAgAwsAmdASr
       return `
         <div class="car-card ${isAct ? "active-ride" : ""}">
           <canvas class="cc-canvas" data-garage-car="${id}" aria-label="${c.name}"></canvas>
-          <div class="cc-head"><span class="cc-name">${c.name}</span><span class="cc-tag">${c.drive}</span></div>
+          <div class="cc-head"><span class="cc-name">${c.name}</span><span class="cc-tag">T${c.tier || 1} · ${c.drive}</span></div>
           <div class="cc-meta"><span>${s.hp} HP · ${s.mass} kg</span><span>Est. 1/4: ${s.estET}s</span></div>
           <div class="pb-grid">${["1/4","1/2","1"].map(k => {
             const rec = (save.bestRecords && save.bestRecords[id] && save.bestRecords[id][k]) || null;
@@ -8234,8 +8256,8 @@ const CITY_MAP_SRC = "data:image/webp;base64,UklGRjyUAgBXRUJQVlA4IDCUAgAwsAmdASr
       return `
         <div class="car-card ${cActive ? "active-ride" : ""} ${cSel ? "selected-dlr" : ""}" data-select-dlr="${c.id}" style="cursor:pointer;">
           <canvas class="cc-canvas" data-dealer-car="${c.id}" aria-label="${c.name}"></canvas>
-          <div class="cc-head"><span class="cc-name">${c.name}</span><span class="cc-tag">${c.drive}</span></div>
-          <div class="cc-meta"><span>${c.baseHp} HP · ${c.baseMass} kg</span><span>Est. ${estQuarterET(c)}s</span></div>
+          <div class="cc-head"><span class="cc-name">${c.name}</span><span class="cc-tag">T${c.tier || 1} · ${c.drive}</span></div>
+          <div class="cc-meta"><span>${c.baseHp} HP · ${c.baseVMax || 270} km/h</span><span>Est. ${estQuarterET(c)}s</span></div>
           <button class="cc-btn ${btnCls}" type="button">${tagText}</button>
         </div>
       `;
@@ -8491,7 +8513,7 @@ const CITY_MAP_SRC = "data:image/webp;base64,UklGRjyUAgBXRUJQVlA4IDCUAgAwsAmdASr
         <div class="car-card">
           ${thumbHtml}
           <div class="cc-head"><span class="cc-name">${rv.name}</span><span class="cc-tag">+$${carInfo.reward.toLocaleString()}</span></div>
-          <div class="cc-meta"><span>Target ${rv.targetET.toFixed(2)}s</span><span>${carInfo.drive} · ${carInfo.baseHp} HP</span></div>
+          <div class="cc-meta"><span>Target ${rv.targetET.toFixed(2)}s · ${rv.vMax || carInfo.baseVMax || 270} km/h</span><span>T${rv.tier || carInfo.tier || 1} · ${carInfo.drive} · ${carInfo.baseHp} HP</span></div>
           <button class="cc-btn race" data-race-idx="${idx}" type="button">🏁 Race Now</button>
         </div>
       `;
